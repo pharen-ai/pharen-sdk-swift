@@ -15,23 +15,22 @@ Pharen.shared?.identifyDevice(deviceId: serverDeviceId, attributes: ["model_tier
 ```
 
 `track` sends `user.event` with `name` and your properties; `screen` sends `user.screen`.
-Keeping personal data out of properties is your app's job: the SDK refuses only these exact keys
-on the device — `email`, `phone`, `name`, `address` and `ssn` on the bag itself, and `email`,
+Keeping personal data out of properties is your app's job: the SDK refuses only these keys,
+matched on the whole key in any letter case, on the device — `email`, `phone`, `name`, `address` and `ssn` on the bag itself, and `email`,
 `phone` and `ssn` in a nested value — the platform checks again at ingest,
-and a refusal is reported through the SDK's own health channel so it never looks like data loss.
+and a refusal is reported through the SDK's own health channel so it does not look like data loss.
 
 `identify` puts the id you pass on the event stream as `user_id` and sends the traits to
-the identity store on a separate path — traits never appear on the stream or in
+the identity store on a separate path — traits are not put on the stream or in
 logs. `identifyDevice` does the same for a device id and its attributes — it records them
 against the current install and joins nothing (see [Continuity without sign-in](#continuity-without-sign-in)).
 Use it for facts about the hardware rather than the person, such as the performance tier above,
 and for an id your own systems already keep for the device, such as the id your own server gave
-it: the attributes stay with the install even after someone signs in, so they never become that
-person's traits. The device id rides the `identity.identify` event, which the console's Events
-page shows; no count groups or filters by it.
+it: the attributes stay with the install even after someone signs in, so they do not become that
+person's traits. The device id rides the `identity.identify` event.
 
 **Linking a person to their install.** By default an install is only its own random id — the
-platform never joins it to a person. When you want events, crashes and reports from an install
+platform does not join it to a person. When you want events, crashes and reports from an install
 attributed to a signed-in user, call `identify` with **your own id for this user** (the one your sign-in system uses) as the first argument: from that call on, every event and every report
 the install sends carries it as `user_id`. The call needs the `identity` purpose; without
 it nothing is sent and nothing is kept, and withdrawing the purpose ends the link. The id is
@@ -49,15 +48,13 @@ Identifying the same id again is the ordinary case.
 
 Call `identify` only once someone is signed in. An id that names nobody — `guest`, `anonymous`,
 `null`, `0`, an empty string and the rest of the platform's short list, matched whole and without
-regard to case — is removed by the platform from every event that carries it, so that one
-placeholder never becomes a single "user" shared by every signed-out install. The events are
+regard to case — is removed by the platform from every event that carries it, so a
+placeholder does not become a single "user" shared by every signed-out install. The events are
 still delivered, as if nobody were signed in; the `identity.identify` event itself, which carries
 nothing but the id, is rejected; and each is counted on the ingest-health endpoint
-(`GET /v1/ingest/health`). That happens on
-the platform, so a development build of your app logs the mistake to the console
+(`GET /v1/ingest/health`). A development build of your app logs the mistake to the console
 (`ai.pharen.sdk`, category `lifecycle`). Such an id is held only for the process that passed it
-and is never kept across launches, and an id kept by an earlier build that the list now names is
-deleted at start. Traits sent with a placeholder are refused and not kept.
+and is not kept across launches. Traits sent with a placeholder are refused and not kept.
 
 A user id is at most 256 characters, counted as Unicode code points, with no control character. A
 plain emoji is one code point; one drawn from several — a flag, a skin tone, a family — counts
@@ -67,8 +64,8 @@ identified before is no longer, so their id does not ride the next person's even
 `identity.identify` event still goes: the platform refuses it and counts the refusal on the
 ingest-health endpoint (`GET /v1/ingest/health`), so the mistake shows where you look. A
 development build also logs why.
-The id is never shortened or repaired for you: two users whose ids differ only past the limit
-would become one user. An id of that shape kept by an earlier build is deleted at start.
+The id is not shortened or repaired for you: two users whose ids differ only past the limit
+would become one user.
 
 **Signing out.** Call `reset()` when the person signs out:
 
@@ -80,8 +77,8 @@ From then on nothing the install sends carries a user id until the next `identif
 forgets the kept id and takes it off everything still waiting to be sent: queued events go
 without it (a queued `identity.identify` from `identify` is dropped, since the id is all it says;
 one from `identifyDevice` stays), trait sends kept for a retry are dropped, and a report's pending
-contact goes without it. It also forgets the address the report form remembered. A batch already
-being delivered when you call it is delivered as it was built. It leaves the install id, consent
+contact goes without it. It also forgets the address the report form remembered. The SDK checks a batch again before handing it to transport.
+A request already handed off can finish as sent. It leaves the install id, consent
 and everything already delivered as they are. Events still queued at sign-out — an offline
 session, say — are delivered without the id, so they count toward the install but not the user.
 
@@ -89,7 +86,14 @@ On a device more than one person uses — a shared iPad, a family device, a kios
 what keeps the next person's events from carrying the last person's id. Withdrawing the
 `identity` purpose also clears the id, and more besides (below), and stops `identify` from
 linking anyone until it is granted again; `reset()` leaves the grant in place, so the next
-person can be identified straight away.
+person can usually be identified straight away.
+
+If the SDK cannot verify cleanup (for example, while files are protected), it temporarily
+withholds identity and pauses stored crash delivery. It retries on the next launch or
+the next call to `reset()`. If replacing the install also failed and its ID is temporary,
+relaunch once storage is accessible. Alternatively, call `reset(.userAndInstall)` again
+to mint another ID. A plain reset cannot finish that replacement in the same process.
+Check that identity is granted and identify the new person again.
 
 **A new install for the next person.** `reset(.userAndInstall)` does everything `reset()` does
 and also replaces the install:
@@ -126,7 +130,7 @@ keeps it, and a notification sent to that install still reaches this device.
 
 An opaque id is best, but if your sign-in system's id is an email address or a phone number,
 pass it as it is: the platform replaces it with a keyed reference before anything is stored,
-keeps the id itself encrypted, and never puts it on the event stream. Send it spelled the same
+keeps the id itself encrypted, and does not put it on the event stream. Send it spelled the same
 way every time — `Ada@Example.com` and `ada@example.com` are two different ids, because some
 sign-in systems keep them apart — and if the id is an address, send it as the `email` trait
 too, which is what makes the person findable by their address. Calling `identify` is also what turns the install id into
@@ -146,13 +150,11 @@ or null: send `NSNull()` for a key to remove it from the store (an optional that
 that assigning a nil optional through a dictionary subscript drops the key instead of setting
 it). A bag holds up to 64 keys and 16 KB per call. Whatever the store would not take is refused
 before the send, on its own, and the rest of the bag still goes: a value that is not a scalar (an
-array, a dictionary, a date), keys past the cap in sorted key order, and the largest values first
-when the bag is over size. Each refusal is
+array, a dictionary, a date), keys past the cap, and values that take the bag over size. Each refusal is
 reported through the SDK's own health channel, like a refused event attribute —
-`identity.trait_refused`, with counts and, for a value with no JSON form, its type, never a key
+`identity.trait_refused`, with counts and, for a value with no JSON form, its type, not a key
 or a value. A trait send that fails because the device is offline or the platform is unavailable
-is kept on the device and retried on later launches until it succeeds or identity consent is
-revoked; one the platform refuses outright is reported (`identity.send_refused`, with the status)
+is kept on the device and retried on later launches until it is sent or no longer allowed (for example, the person signs out or `identity` is withdrawn); one the platform refuses outright is reported (`identity.send_refused`, with the status)
 and not kept.
 
 ## Continuity without sign-in
@@ -161,29 +163,27 @@ Deleting the app and installing it again makes a new install with a new id, and 
 does not join the two: deleting an app is the one reset a person has, and the SDK leaves it with
 them. The install id is kept out of the device backup too, so restoring your app's data onto a
 new iPhone or iPad, or onto the same one after an erase, starts a new install there; its first
-`app.launch` carries `restored_from_backup: true`. An install that last ran on an earlier SDK is
-carried over once by a backup taken before it updated. An app that deletes the contents of its
-own Application Support while keeping its settings is taken for a restore too. The exclusion is
+`app.launch` carries `restored_from_backup: true`. The exclusion is
 the system's backup exclusion, which Apple does not document as a guarantee.
 
 Offloading an app keeps its data, so an offloaded app that comes back is the same install. A
 launch that finds the app's executable placed again at the same version and build carries
 `binary_reinstalled_with_data: true` on its `app.launch`. That is what a return from offloading
 looks like, and the field names the fact, not that cause: a development build installed again at
-the same build number reports it too, and so could a system update that places apps again. A
+the same build number reports it too. A
 return that brings a newer build reads as the update it also is and is not reported. It is read
 on iOS only, and in the Simulator it can report a reinstall that was not one. Reading the
 executable's file times is declared in the SDK's privacy manifest, and only the fact leaves the
 device.
 
 With `telemetry` granted when the SDK starts, it also keeps one Keychain item, on this device
-only, never synchronized and keyed to your app's bundle identifier, which can outlive the app's
+only, not synchronized and keyed to your app's bundle identifier, which can outlive the app's
 deletion: a random marker, a random salt, and — once someone has signed in — the install they last
 signed in on and a hash of their id under that salt. A new install that finds it carries
 `installed_before: true` on its first `app.launch` with `telemetry` granted; when the same user
 then signs in again, that `identity.identify` carries `replaces_install`, the install they left.
-Neither is ever reported as false, because nothing guarantees a Keychain item survives the app: a
-missing item proves nothing. No identifier of the device is read, the marker and salt never leave
+Neither is reported as false, because nothing guarantees a Keychain item survives the app: a
+missing item proves nothing. No identifier of the device is read, the marker and salt do not leave
 it, and `reset()` and withdrawing `identity` clear who last signed in (a process launched before
 the device's first unlock cannot reach the item until it is unlocked). The item exists only while
 `telemetry` is granted: withdrawing it removes the item, and so does a launch without it, whether
@@ -208,7 +208,7 @@ users.) Two ids an app can use, neither of them a promise:
   only while another app you publish stays installed, and changes when the person deletes them
   all — so for a publisher with a single app it gives no continuity at all. It can be `nil`
   (after a restart, before the device is first unlocked): call `identify` once it has a value,
-  and never substitute a fallback, which would split the person in two.
+  and do not substitute a fallback, which would split the person in two.
 - **An id you keep in the Keychain.** Whether a Keychain item outlives deleting the app is not a
   behavior Apple documents, so treat it as best-effort. Store it with a `…ThisDeviceOnly`
   accessibility and without iCloud sync, or it follows the person: an ordinary item moves to a
@@ -229,8 +229,3 @@ Know what that makes the numbers mean:
 installs. Passing the vendor identifier to `identifyDevice` records it and does nothing more with
 it, and it is still a Device ID — declared linked in the SDK's manifest, and linked in fact once
 your app also calls `identify`, because the event then carries the user id too.
-
-Previous-session recovery requires the stored credential, endpoint, app and declared environment
-to match this launch. Records from another scope, or legacy records without one, are omitted:
-no previous-session link or recovered session end is created from those records. Normal
-same-scope recovery continues.

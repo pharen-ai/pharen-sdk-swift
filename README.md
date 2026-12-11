@@ -6,14 +6,14 @@ push registration, remote configuration and app notices, field diagnostics, and 
 observability — in one Swift package, with no third-party dependencies. Every event is gated
 by a consent purpose your app grants, queued offline, and sent in batches.
 
-The SDK ships as a **compiled framework**: this repository carries the package manifest and the guides, and each release is a tag plus one archive, `PharenSDK.xcframework.zip`, that the manifest names by SHA-256 checksum. Swift Package Manager verifies the archive before anything is linked. Inside it, per platform: a dynamic `PharenSDK.framework` with its textual module interface and documentation, the SDK's privacy manifest and its 21 `.lproj` localizations.
+The SDK ships as a **compiled framework**: this repository carries the package manifest and the guides, and each release is a tag plus one archive, `PharenSDK.xcframework.zip`, that the manifest names by SHA-256 checksum. Swift Package Manager verifies the archive before anything is linked. Inside it, per platform: a dynamic `PharenSDK.framework` with its textual module interface and documentation, the SDK's privacy manifest and its `.lproj` localizations.
 
-> **2.x.** APIs follow SemVer: `from: "2.0.0"` resolves every 2.x release, and a breaking change means a new major. The SDK runs in production apps.
+> **2.x.** APIs follow SemVer: `from: "2.0.0"` resolves every 2.x release, and a breaking change means a new major.
 
 ## Requirements
 
-- iOS 15+, on the device and the Simulator (arm64 and x86_64). The archive also carries a macOS 13+ slice, so a package that depends on it builds for macOS test targets. Mac Catalyst and visionOS are not in this release's archive.
-- **Xcode 26.0.1 or newer** for this build (Swift 6.2; that Xcode itself runs on macOS 15.6 and later). The framework is built with library evolution enabled, and its textual module interface is readable by the compiler that wrote it and by newer ones — so the Xcode that builds a release is the floor for that release, and it is stated here for every release. The policy: each release is built with the oldest Xcode App Store Connect accepts at that time, so the floor tracks Apple's; this section states the floor each release used.
+- iOS 15+, on the device and the Simulator (arm64 and x86_64). The archive also carries a macOS 13+ slice, so a package that depends on it builds for macOS test targets. The archive has no Mac Catalyst or visionOS slice.
+- **Xcode 26.0.1 or newer** (Swift 6.2). The framework is built with library evolution enabled, and its textual module interface is readable by the compiler that wrote it and by newer ones, so the Xcode that builds a release is that release's floor. This section states the floor for each release.
 - **Swift Package Manager only** (no CocoaPods). No third-party dependencies; system frameworks only.
 
 **Swift 6 / strict concurrency:** the framework is compiled with complete strict-concurrency
@@ -24,8 +24,7 @@ works in Swift 6 language-mode projects; `@preconcurrency import` is not needed.
 **Overhead:** an event call such as `track` or `screen` builds the event on the calling thread
 and returns; writing it to disk and sending it run off that thread. `start` can wait at launch,
 up to two seconds by default, to send a crash the previous run suffered during startup. The
-design target is under 1–2% overhead; the measured footprint for each release is published at
-https://www.pharen.ai/sdk.
+measured footprint for each release is published at https://www.pharen.ai/sdk.
 
 ## Install (SPM)
 
@@ -133,13 +132,13 @@ The Info.plist keys the SDK reads, the other start forms, and every `PharenConfi
 - **Consent is opt-in.** Every event belongs to a purpose — `telemetry`, `behavioral`,
   `identity` or `content` — and is dropped on the device unless your app has granted it.
   Withdrawing a purpose also drops what is already queued under it. `health` is reserved for
-  special-category data and can be granted only at runtime, never at start.
+  special-category data and is granted at runtime only, not at start.
 - **Traits stay off the event stream.** The traits you pass to `identify()` go to a separate,
-  restricted identity store, never into events or logs. Keeping personal data out of event
+  restricted identity store, not into events or logs. Keeping personal data out of event
   properties is your app's job: the SDK refuses a few obvious keys (`email`, `phone`, `name`,
   `address`, `ssn`) on the device, and the platform checks again at ingest. The user id you pass
   to `identify()` rides every later event, so pass an opaque one.
-- **Your organization is stamped by the server**, from the ingest key; the SDK never sends it.
+- **Your organization is stamped by the server**, from the ingest key; the SDK does not send it.
 - **A privacy manifest ships inside the framework**, so Xcode's privacy report includes the
   SDK's entries. Taking the defaults means your app collects an email address through the
   report form; one setting turns that off.
@@ -164,23 +163,23 @@ version for coding agents.
 
 | Guide | What it covers |
 |---|---|
-| [Configuration](Guides/Configuration.md) | The Info.plist keys, the start forms, configuring in code, every `PharenConfig` field, console output |
+| [Configuration](Guides/Configuration.md) | The Info.plist keys, the start forms, configuring in code, every `PharenConfig` field, turning each part on or off, console output |
 | [Consent and privacy](Guides/Privacy.md) | The purposes and what each gates, the restricted stores, the privacy manifest |
 | [Analytics and identity](Guides/Analytics-and-Identity.md) | `track`, `screen`, `identify`, `reset`, traits, continuity without sign-in |
 | [Sessions](Guides/Sessions.md) | Automatic sessions, and how each launch is reported |
 | [Crashes and errors](Guides/Crashes-and-Errors.md) | Fatal crashes, exits no report describes, handled errors, breadcrumbs, symbols, other crash reporters |
 | [Performance](Guides/Performance.md) | App start, screen render, network timing with trace context, thermal state |
 | [Ratings](Guides/Ratings.md) | The system rating prompt and the rating question, under a policy you serve |
-| [Feedback](Guides/Feedback.md) | The reporting sheet, reports about one thing, NPS and CSAT, shake, the reporter's address, the dev build panel |
+| [Feedback](Guides/Feedback.md) | The reporting sheet, reports about one thing, NPS and CSAT, shake, the reporter's address, diagnostics on the form, the dev build panel |
 | [Deep links](Guides/Deep-Links.md) | Inbound universal links, routed on the platform's confirmed destination when it answers in time |
 | [Push](Guides/Push.md) | Token registration and receipts |
 | [Remote config and flags](Guides/Remote-Config.md) | Flags, the remote stop, what an install does while the platform does not serve it |
-| [App notices](Guides/App-Notices.md) | Update required, retired, outage, kill switch and waiting room covers |
+| [App notices](Guides/App-Notices.md) | Covers, banners and sheets: update required or available, retired, outage, maintenance, what's new, kill switch and waiting room |
 | [Field diagnostics](Guides/Field-Diagnostics.md) | The network trace, pictures with a report, privacy masks |
 | [Storage](Guides/Storage.md) | The app's storage footprint, the cleanup funnel, storage pressure |
 | [Monetization](Guides/Monetization.md) | The paywall, purchase and usage-limit funnel |
 | [Delivery](Guides/Delivery.md) | The offline queue, batches, backoff, holds, and how events are scoped |
-| [Localization and branding](Guides/Localization-and-Branding.md) | 21 languages, string overrides, the remote app brand |
+| [Localization and branding](Guides/Localization-and-Branding.md) | Languages, string overrides, the remote app brand |
 | [API overview](Guides/API-Overview.md) | Every module's entry point and the public types |
 
 ## Contributing & security
@@ -200,7 +199,7 @@ PharenSDK.xcframework.zip` on a downloaded copy reproduces the value. Inside the
 - `ios-arm64/`, `ios-arm64_x86_64-simulator/`, `macos-arm64_x86_64/` — one dynamic
   `PharenSDK.framework` per platform, each with `Modules/PharenSDK.swiftmodule/*.swiftinterface`
   (the public interface, readable), `*.swiftdoc` (its documentation, shown in Quick Help),
-  `PrivacyInfo.xcprivacy`, and the 21 `*.lproj` localizations (`Localizable.strings`);
+  `PrivacyInfo.xcprivacy`, and the `*.lproj` localizations (`Localizable.strings`);
 - `LICENSE.md` — the SDK license, the same text as at this repository's root;
 - `LEGAL-TERMS.txt` — the Terms of Service and Acceptable Use Policy as they read when this
   release was published, the same text as at this repository's root; the terms travel with the
@@ -212,8 +211,7 @@ lists nothing else), and declares no package dependencies.
 The archive is codesigned by **Lucubra LLC** (Apple Developer team `B542UD8K77`), the company
 that operates Pharen — the same entity the Terms of Service and `LICENSE.md` name.
 `codesign -dv --verbose=2 PharenSDK.xcframework` shows
-`Authority=Apple Distribution: Lucubra LLC (B542UD8K77)`; Xcode shows the signer in the
-inspector and asks before accepting a release whose signer changed.
+`Authority=Apple Distribution: Lucubra LLC (B542UD8K77)`.
 
 ## License
 

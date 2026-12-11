@@ -20,7 +20,7 @@ to hand over a location, to run a task that came due — runs the whole launch w
 app, sometimes hours before anyone opens it. Such a launch starts no session: events emitted
 then carry none, and the session begins at the first foreground, measured from there.
 
-**The run itself is reported**, so a wake is never simply missing: one `app.launch` per process,
+**The run itself is reported**, so a wake does not go unreported: one `app.launch` per process,
 riding `telemetry` and belonging to no session, with `reason` (`user`, `prewarm`, `push`,
 `geofence`, `location`, `bluetooth`, `fetch`, `background_task`, `url`, `boot`, `system`,
 `unknown`), `in_foreground` — a wake or an open — `witnessed`, whether the cause was stated — by

@@ -11,7 +11,9 @@ Part of the [PharenSDK guides](../README.md#guides).
 | Identity (device) | `identifyDevice(deviceId:attributes:)` |
 | Analytics tracking | `track(_:properties:)` |
 | Screen tracking | `screen(_:)` |
-| Sessions | automatic (15-minute inactivity timeout, 4-hour lifetime) |
+| App log for reports | `log(_:level:subsystem:category:)`, `PharenLogLineLevel` |
+| Steps for reports | `PharenStepSettings` (`enabled`, off by default) and `PharenOnScreenTextSettings`; screens named through `screen(_:)` or by view controller class, taps by control class and accessibility identifier; taps are recorded in UIKit views, and SwiftUI screens when the app names them through `screen(_:)` |
+| Sessions | automatic ([Sessions](Sessions.md)) |
 | Consent gating at the boundary | `consent` |
 | Crash reporting (fatal + non-fatal) | `crashReporting`, `crashReporting.recordError(...)`, `crashReporting.leaveBreadcrumb(_:)`, `Pharen.crashTest()` |
 | Performance (app start, spans, network, thermal) | `performance` |
@@ -33,14 +35,14 @@ show):
 
 | Module | Public types |
 |---|---|
-| Facade | `Pharen` (`start` forms, `shared`, `identify`, `identifyDevice`, `track`, `screen`, `flush`, `remoteFlag`, the cleanup emitters, `presentFeedbackSheet`, `crashTest`) |
-| Configuration | `PharenConfig`; the parts `PharenCrashReportingSettings`, `PharenRatingSettings`, `PharenShakeSettings`, `PharenDiagnosticsSettings` (`PharenNetworkTraceSettings`, `PharenCrashTraceSettings`, `PharenAttachmentSettings` + `PharenAttachmentLimits`, `PharenUploadPolicy`), `PharenFeedbackSettings` + `PharenFeedbackContactSettings` / `PharenFeedbackContactMode`; `PharenStorageDirectory` |
+| Facade | `Pharen` (`start` forms, `shared`, `identify`, `identifyDevice`, `track`, `screen`, `log`, `flush`, `remoteFlag`, the cleanup emitters, `presentFeedbackSheet`, `crashTest`) |
+| Configuration | `PharenConfig`; the parts `PharenCrashReportingSettings`, `PharenRatingSettings`, `PharenShakeSettings`, `PharenDiagnosticsSettings` (`PharenNetworkTraceSettings`, `PharenCrashTraceSettings`, `PharenAttachmentSettings` + `PharenAttachmentLimits`, `PharenDeviceProfileSettings`, `PharenLogSettings` + `PharenSystemLogSettings`, `PharenStepSettings` + `PharenOnScreenTextSettings`, `PharenUploadPolicy`), `PharenFeedbackSettings` + `PharenFeedbackContactSettings` / `PharenFeedbackContactMode`; `PharenStorageDirectory` |
 | Contracts | `PharenConsentPurpose`, `PharenConsentContext`, `PharenAnyCodable`, `PharenSDKInfo` |
 | Consent | `PharenConsentManaging` (reached as `Pharen.consent`) |
 | Capture | `PharenCrashReporting`, `PharenErrorSeverity`, `PharenBreadcrumb`, `PharenBreadcrumbLevel`; `PharenPerformanceMonitoring`, `PharenScreenRenderToken`, `PharenPerfThermalState`, `PharenPerfSessionSummary`; `PharenStorageReporting`, `PharenStorageStore`, `PharenStorageUsage`, `PharenStorageReclaimReason`, `PharenStoragePressureReason` |
 | Engagement | `PharenRatingRequesting`, `PharenRatingEligibility`, `PharenRatingIneligibleReason`; `PharenFeedbackCollecting`, `PharenFeedbackCategory`, `PharenFeedbackRefusal`; `PharenDeepLinking`, `PharenParsedLink`, `PharenLinkResolution`, `PharenLinkCampaign`; `PharenPushRegistering`; `PharenMonetizationEvents`, `PharenPurchasePlan`, `PharenUsageLimitOutcome` |
 | Remote config | `PharenFlagValue` |
-| Diagnostics | `PharenDiagnosticsModule`; `PharenBundlePartKind`, `PharenAttachmentAvailability`; `.pharenPrivacyMask`, `PharenPrivacyMask`; `PharenURLSessionDelegate`, `PharenNetworkFilter`, `PharenNetworkRingLimits` |
+| Diagnostics | `PharenDiagnosticsModule`; `PharenBundlePartKind`, `PharenBundleTrigger`, `PharenAttachmentAvailability`; `.pharenPrivacyMask`, `PharenPrivacyMask`; `PharenURLSessionDelegate`, `PharenNetworkFilter`, `PharenNetworkRingLimits` |
 
 Everything else is the SDK's own and is not part of the interface, the served configuration
 document included: you read it through the types above — `remoteFlag` returns a

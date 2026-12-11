@@ -10,9 +10,28 @@ Retries count as one crash.
 **Process exits.** When a process dies without a crash report, the next launch can record an
 `app.exit` event. An inferred foreground death reports `reason: memory`, which can also
 indicate a debugger stop. An unexplained background death reports `unknown`. A witnessed
-force-quit reports `user`. The event includes `in_foreground` and `witnessed`. A foreground
+force-quit reports `user`. The event includes `in_foreground` and `witnessed`, and
+`debugger_attached` when the SDK could tell whether a debugger was attached to the process that
+died: `true` marks a foreground death a debugger may have stopped. A foreground
 death the person did not cause counts toward `sessions_since_failure`. Exit reporting
 requires `telemetry` consent.
+
+**Memory at exit.** iOS ends an app that passes its memory limit without a crash report, so the
+SDK reads the app's memory as it runs and the `app.exit` carries the last reading:
+
+- `memory_footprint_bytes` — the process's physical footprint, the figure the system holds to
+  the limit.
+- `memory_available_bytes` — what the system said the app could still allocate before the limit.
+
+The two together give the limit itself: `memory_footprint_bytes + memory_available_bytes`. Divide
+the footprint by that sum to see how close the app came, without knowing the device's limit,
+which differs by device. The reading is the last one before the death, not the moment of it.
+The SDK reads periodically while the app is in the foreground, at memory warnings and as
+it records the session, so memory that climbed in the last seconds may not show. A reading close
+to the limit points at the app's own memory. A reading far below it points at a climb too fast
+for the readings, or at memory pressure across the device. A field is absent where the SDK took
+no reading. `memory_available_bytes` is also absent where the system reported no figure. Check a memory kill
+on a device, not in the Simulator.
 
 ```swift
 let crashReporting = Pharen.shared?.crashReporting
@@ -42,7 +61,7 @@ error and diagnostic bundle automatically — on a handled error, ahead of the c
 passes. A key in a crumb's `data` that names a person (`email`, `phone`, `ssn`) is dropped
 before the crumb is kept, the same rule every event's attributes meet. A crumb that cannot travel — a `data` value outside JSON's
 vocabulary, or one over 8 KB — is refused with a logged reason and `leaveBreadcrumb` returns
-`false`; the trail and the reports around it are never affected. `recordError` also accepts
+`false`; the trail and the reports around it are not affected. `recordError` also accepts
 a `[String]` trail, as above, each entry becoming an `info` crumb in the `manual` category.
 
 **Symbols.** [Request organization approval](https://console.pharen.ai/setup/application) to move beyond
@@ -71,7 +90,7 @@ chain can be automated.
 Pharen's handlers **chain**: the previously installed NSException handler is called
 after Pharen's, and the signal handlers restore whatever sigaction was installed
 before `Pharen.start()` and re-raise — so a crash reporter installed *before* Pharen
-still sees every crash. If the other SDK also chains (mainstream ones do), install
+still sees the crash. If the other SDK also chains, install
 order barely matters; the simple rule is **start Pharen last**, after any other crash
 reporter, so Pharen chains to it. Pharen registers an alternate signal stack only when
-no other component has one, and never replaces an existing one.
+no other component has one, and does not replace an existing one.

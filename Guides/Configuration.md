@@ -10,9 +10,9 @@ Info.plist:
 | Key | Required | Value |
 |---|---|---|
 | `PharenIngestKey` | yes | The ingest key (`YOUR-INGEST-KEY`), one per app and environment — see [Keys](https://www.pharen.ai/docs/api-keys). Public by design — commit it. **Empty or missing ⇒ the SDK stays fully off**: `start` returns `nil` and installs nothing. That is the recommended way to disable Pharen in local or unconfigured builds. A development build says so in one warning line; any other build stays silent. |
-| `PharenConsentGrantedAtBuild` | no | Array of purpose strings granted at launch (`telemetry`, `behavioral`, `identity`, `content`). `health` listed here is dropped at start, logged and reported: special-category consent is a runtime opt-in, never a build-time grant. A value passed to `Pharen.start(granting:)` **replaces** this array — pick one form. |
+| `PharenConsentGrantedAtBuild` | no | Array of purpose strings granted at launch (`telemetry`, `behavioral`, `identity`, `content`). `health` listed here is dropped at start, logged and reported: special-category consent is a runtime opt-in, not a build-time grant. A value passed to `Pharen.start(granting:)` **replaces** this array — pick one form. |
 | `PharenIngestBaseURL` | no | For an ingest you run locally while developing: read only in a development build (a simulator build, or one signed for development). A release build ignores it, logs that it did, and sends to the SDK's own host. Must be `https`, or `http` to a loopback host only; anything else turns the SDK off rather than downgrade transport security. |
-| `PharenLinkDomains` | no | Array of extra universal-link domains the deep-links module accepts inbound (`["myapp.example"]`), beyond the hosts the platform serves for your app. `pharen.link` is included until the platform has named those hosts. Each entry still needs its `applinks:` associated-domain entitlement. |
+| `PharenLinkDomains` | no | Array of extra universal-link domains the deep-links module accepts inbound (`["myapp.example"]`), beyond the hosts the platform serves for your app. `pharen.link` is accepted until the platform has named your hosts, so a first launch still opens its links. Each entry still needs its `applinks:` associated-domain entitlement. |
 | `PharenFeedbackContact` | no | `optional` (the default), `required` or `hidden` — whether the report form asks the person for a way to reach them; see [The reporter's address](Feedback.md#the-reporters-address). |
 | `PharenAppEnvironment` | no | The test environment this build sends to, by name, when its ingest key is a test key — see `appEnvironment` below. Typically `$(PHAREN_APP_ENVIRONMENT)`, set per build configuration. Empty, only whitespace, or missing ⇒ none declared, and the key's own environment applies; so is a value that is not printable ASCII of at most 64 characters, which is logged at start. |
 | `PharenLogLevel` | no | How much the SDK writes to the console: `off`, `error`, `warning`, `info` or `debug` — see `logLevel` below and [Console output](#console-output). |
@@ -54,7 +54,7 @@ Pharen.start(granting: [.telemetry, .behavioral]) { config in
 }
 ```
 
-The block never sets the key, the release identity or the app: they come from Info.plist,
+The block does not set the key, the release identity or the app: they come from Info.plist,
 the bundle and the ingest key. `health` cannot be granted at start by any form — a value
 written into `consentGrantedAtBuild`, on the granting line, in a plist or in the block, is
 dropped at start, logged as a warning and reported as `config.health_at_build` (an
@@ -78,7 +78,7 @@ let pharen = Pharen.start(config: PharenConfig(
 
 pharen.track("checkout_completed", properties: ["order_value": 49.99, "items": 3])
 pharen.screen("Cart")
-pharen.identify("cus_482", traits: ["plan": "pro"])  // needs .identity; traits → the identity store, never the event stream
+pharen.identify("cus_482", traits: ["plan": "pro"])  // needs .identity; traits → the identity store, not the event stream
 pharen.crashReporting.recordError("payment failed")
 ```
 
@@ -105,15 +105,15 @@ the server from the ingest key — the configuration has no field for it.
 
 | Field | Default | What it does |
 |---|---|---|
-| `ingestKey` | — (required) | Sent as `X-Pharen-Ingest-Key`. The server derives organization, app and environment from it. The SDK never sends the organization or the app; it may declare a test environment (`appEnvironment`), but never stamps one — the server decides. Empty ⇒ the SDK is off. |
-| `appEnvironment` | `nil` (or `PharenAppEnvironment`) | The test environment this build sends to, by name — `qa`, say, where the key's own environment is `staging`. Sent with every request as `X-Pharen-App-Environment`; `nil`, empty or only whitespace sends nothing. A value set in the start block replaces the plist's. Only a test key reads it, and one minted pinned to its environment ignores it; a live key always sends to your live environment, and the platform flags a declaration a live key carries, and a test key declaring `live`, `production` or `prod`. The name is trimmed and sent only when it is printable ASCII of at most 64 characters; anything else is logged at start and declares nothing. A name the platform cannot use — misspelled, archived, not one of yours — is never refused, and the data goes to the key's own environment. Read at the first `start` in a process, so an in-app environment chooser's choice takes effect at the next launch. |
+| `ingestKey` | — (required) | Sent as `X-Pharen-Ingest-Key`. The server derives organization, app and environment from it. The SDK does not send the organization or the app; it may declare a test environment (`appEnvironment`) but does not stamp one — the server decides. Empty ⇒ the SDK is off. |
+| `appEnvironment` | `nil` (or `PharenAppEnvironment`) | The test environment this build sends to, by name — `qa`, say, where the key's own environment is `staging`. Sent with every request as `X-Pharen-App-Environment`; `nil`, empty or only whitespace sends nothing. A value set in the start block replaces the plist's. Only a test key reads it, and one minted pinned to its environment ignores it; a live key always sends to your live environment. The name is trimmed and sent only when it is printable ASCII of at most 64 characters; anything else is logged at start and declares nothing. A name the platform cannot use — misspelled, archived, not one of yours — is not refused, and the data goes to the key's own environment. Read at the first `start` in a process, so an in-app environment chooser's choice takes effect at the next launch. |
 | `appVersion` / `appBuild` | from the bundle | The release identity every event carries (`CFBundleShortVersionString` / `CFBundleVersion`). Read-only, so crashes and symbols match the release you registered. |
 | `maxQueueDepth` | `15_000` | Events held offline — the queue's share of what the SDK keeps on the device for sending, which is 30 MB and 15 000 items across the queue, crash reports and identity updates together. Past either bound, the oldest events your own calls recorded go first; see [Delivery](Delivery.md). |
-| `crashReporting` | `.default` | `crashReporting.enabled` (`true`): install the crash and error handlers at start, and upload any pending report. `crashReporting.startupCrashSendTimeoutSeconds` (`2`): how long `start` waits for a crash the previous run suffered *during startup* to reach the server before your app goes on, so an app that crashes at every launch can still report it. Spent on that launch alone, and only when such a report is waiting; `0` never waits. |
-| `sdkKillSwitch` | `false` | The SDK's emergency stop, compiled in: the SDK captures and sends nothing, and your app runs on untouched. The platform can also stop the SDK remotely. |
+| `crashReporting` | `.default` | `crashReporting.enabled` (`true`): install the crash and error handlers at start, and upload any pending report. `crashReporting.startupCrashSendTimeoutSeconds` (`2`): how long `start` waits for a crash the previous run suffered *during startup* to reach the server before your app goes on, so an app that crashes at every launch can still report it. Spent on that launch alone, and only when such a report is waiting; `0` does not wait. |
+| `sdkKillSwitch` | `false` | The SDK's emergency stop, compiled in: the SDK captures nothing and sends nothing but its configuration fetch; [app notices](App-Notices.md) you publish are still shown. The platform can also stop the SDK remotely. |
 | `consentGrantedAtBuild` | `[]` | Purposes granted at start, before the crash handlers install. A first-run baseline: a person's later runtime choice persists across launches and is not overwritten by it; a baseline that changes between app versions is reconciled at start. |
 | `linkDomains` | `[]` | Extra inbound universal-link domains, beyond the hosts the platform serves for your app. |
-| `ratings` | `PharenRatingSettings()` | Compiled rating thresholds, inherited by the `ratings` policy you write in the console. No compiled switch: a prompt is never presented from compiled rules alone (see [Ratings](Ratings.md)). Every part of the block is written the same way as `shake` and `diagnostics`. |
+| `ratings` | `PharenRatingSettings()` | Compiled rating thresholds, inherited by the `ratings` policy you write in the console. No compiled switch: no prompt is presented from compiled rules alone (see [Ratings](Ratings.md)). Every part of the block is written the same way as `shake` and `diagnostics`. |
 | `shake` | `.default` | `shake.enabled` (`true`): present the feedback sheet on a device shake. |
 | `diagnostics` | `.default` | What a report or crash may carry, how much, and how it is delivered — nested by part (`network`, `crashTrace`, `attachments`, `upload`) and spelled the way remote config's `diagnostics` section is. `attachments.enabled` is `nil` by default (let consent decide); the count and size ceilings are the platform's. See [Field diagnostics](Field-Diagnostics.md). Code-only. |
 | `feedback` | `.default` | `feedback.contact.mode` (`.optional`): does the report form ask the person for a way to reach them? `.optional` asks and takes a blank, `.required` will not send without one, `.hidden` does not ask and collects nothing. **Taking the default means your app collects an email address** — answer App Privacy with it (the SDK's manifest declares it), or set `feedback.contact.mode` to `.hidden`. Also settable as the `PharenFeedbackContact` Info.plist key. |
@@ -123,6 +123,43 @@ the server from the ingest key — the configuration has no field for it.
 | `storageDirectories` | `[]` | Directories to include in the storage footprint beyond the standard containers (`PharenStorageDirectory`). |
 | `logLevel` | `nil` (or `PharenLogLevel`) | How much the SDK writes to the console (`PharenLogLevel`). `nil` logs at `info` in a development build and `warning` in any other. See [Console output](#console-output). |
 
+## Turn each part on or off
+
+Every switch has a default. A part your build switches off stays off: a served configuration
+cannot turn it on. Two switches are exceptions, `diagnostics.enabled` and
+`diagnostics.crashTrace.enabled`, where a served value replaces yours. Consent is separate from
+all of this: no switch grants a purpose.
+
+The table gives the line that turns each part off, what stops, and whether a served configuration
+can change the answer. **Compiled only** means no served document reaches it. **Narrows only**
+means a served value can turn the part off but never on.
+
+| Part | Turn it off | Default | What stops | Served configuration |
+|---|---|---|---|---|
+| The whole SDK, in a build | Leave `PharenIngestKey` empty or missing | On when a key is present | The Info.plist start forms return `nil` and install nothing | Compiled only |
+| The whole SDK, as a stop | `config.sdkKillSwitch = true` | `false` | Captures nothing, and sends nothing but its configuration fetch; [app notices](App-Notices.md) you publish are still shown, and what was queued stays on the device | The platform can also stop the SDK remotely; a compiled `true` stays stopped |
+| Crash and error handlers | `config.crashReporting.enabled = false` | `true` | The handlers are not installed, and a pending report is not uploaded | Compiled only: the handlers install before any document is fetched |
+| Diagnostic bundles | `config.diagnostics.enabled = false` | `true` | A report or crash carries no bundle | A served `diagnostics.enabled` replaces the compiled value, so your `false` does not hold |
+| Network trace | `config.diagnostics.network.enabled = false` | `true` | The recent-request window is not captured or carried | Narrows only: a compiled `false` is never turned on |
+| Crash trace | `config.diagnostics.crashTrace.enabled = false` | `true` | A crash report carries no network tail; the handlers stay installed | A served `diagnostics.crash_trace.enabled` replaces the compiled value |
+| Attachments (pictures) | `config.diagnostics.attachments.enabled = false` | `nil`: consent decides, and an install that has granted `health` starts with pictures off | No picture is offered or sent with a report | A compiled `false` stays off: a served `true` never turns it on. Left `nil`, a served value turns it on or off; left `true`, a served `false` turns it off. A served `max_count` of `0` also turns it off, and a served count never raises the compiled one |
+| Attachments, on one install | `diagnostics.setAttachmentsEnabled(false)` | — | Pictures off for that install; the choice is saved on the device | Narrows only |
+| Screen recordings | Leave `config.diagnostics.attachments.screenRecording.enabled` at `false` | `false` | No recording or video from Photos is offered | Compiled only for turning it on; whatever turns pictures off also turns recordings off |
+| Device readings in a report | `config.diagnostics.deviceProfile.enabled = false` | `nil`: on unless the served configuration turns it off | A report carries no readings of how the device was doing | A compiled `false` stays off. Left `nil` or `true`, a served `false` turns it off |
+| Your app's log lines in a report | Leave `config.diagnostics.logs.enabled` at `false` | `false` | `Pharen.log` lines are not kept or offered in a report, and the platform's log is not read | Narrows only |
+| The platform's log in a report | Leave `config.diagnostics.logs.systemLog.enabled` at `false` | `false` | A report does not offer your app's entries from the platform's log. Read only while `logs.enabled` is on too | Narrows only |
+| Steps in a report | Leave `config.diagnostics.steps.enabled` at `false` | `false` | No screens or taps are recorded or offered in a report | Narrows only |
+| On-screen text in steps | Leave `config.diagnostics.steps.onScreenText.enabled` at `false` | `false` | Steps carry no screen titles or control labels. Read only while `steps.enabled` is on too | Narrows only |
+| Shake to send feedback | `config.shake.enabled = false` | `true` | A shake presents nothing; call `presentFeedbackSheet()` yourself | Narrows only: a served `false` stops it at the next shake, and a served `true` never turns it on for a build that compiled it off |
+| The report form's address field | `config.feedback.contact.mode = .hidden` (or `PharenFeedbackContact` = `hidden`) | `.optional` | The form does not ask for, pre-fill or send an address | A served mode can move between `optional` and `required` and can hide the field; it never turns a compiled `hidden` back into asking |
+| Each kind of data | Do not grant its [consent purpose](Privacy.md#consent), or withdraw it with `setConsent(granted:)` | None granted | Calls and events gated by that purpose are dropped | Compiled and runtime: your app decides |
+| Rating prompts | The `ratings` policy you write in the console | No prompt from compiled rules alone | — | Served only: `config.ratings` sets thresholds, not a switch |
+| Surveys (NPS and CSAT) | `enabled` in the `feedback.nps` and `feedback.csat` policy | No survey from compiled settings alone | The survey is not presented | Served only |
+| Console output | `config.logLevel = .off` (or `PharenLogLevel` = `off`) | `nil`: `info` in a development build, `warning` in any other | The SDK writes nothing to the console; set in code, from the end of the start block on | Compiled only |
+
+Read `Pharen.shared?.diagnostics.settings` for the diagnostics values in force once served
+overrides are applied.
+
 ## Console output
 
 Every line the SDK writes starts with `[Pharen]`, then the level and the area it concerns, so
@@ -130,7 +167,7 @@ it reads as the SDK's in Xcode's console, in a copied console, and in any tool y
 into:
 
 ```text
-[Pharen] info lifecycle: started sdk=2.2.0 config_source=Info.plist consent=behavioral,telemetry crash_reporting=true
+[Pharen] info lifecycle: started sdk=x.y.z config_source=Info.plist consent=behavioral,telemetry crash_reporting=true
 [Pharen] warning config: the SDK is off — no PharenIngestKey in Info.plist. Add your app's ingest key there, or start with Pharen.start(config:)
 ```
 
@@ -161,4 +198,8 @@ Pharen.start(granting: [.telemetry]) { config in
 ```
 
 A transient failure the SDK recovers from on its own — no network, a server error, a timeout —
-is `debug`: it is retried, and nothing is lost.
+is `debug`: it is retried, and the events stay queued.
+
+A development build whose evaluation key is not served writes one `warning` line that says so,
+with the platform's reason and the next step for a retired key, once per launch: the SDK sends
+nothing with such a key, and the app shows no error. Any other build does not write it.

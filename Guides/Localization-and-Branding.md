@@ -5,7 +5,7 @@ Part of the [PharenSDK guides](../README.md#guides).
 ## Localization
 
 The SDK's own end-user surfaces — the feedback sheet and its refusals, and the covers app
-notices draw — ship in 21 languages, Simplified and Traditional Chinese among them, and follow
+notices draw — ship in many languages, Simplified and Traditional Chinese among them, and follow
 the reader's own language preference, the way system UI does: an app localized only into English
 still shows the sheet in the language its user reads. `PharenConfig.uiLocale` pins the surface
 to one language for apps where the language is chosen in-app;
@@ -22,7 +22,7 @@ feedback and survey forms, rating question, notice covers and developer panels. 
 keeps its opening brand while appearance and text accessibility settings continue to adapt.
 Colors fall back to readable native roles, and unavailable local fonts fall back to the system
 face; the SDK downloads no fonts. UIKit confirmation alerts accept tint styling and keep their
-native font, background and corners. System/store dialogs, permissions, keyboards and photo
+native font, background and corners. System dialogs, permissions, keyboards and photo
 pickers keep their system appearance.
 
 The platform mark is a separate served decision. An offline install keeps its last successful

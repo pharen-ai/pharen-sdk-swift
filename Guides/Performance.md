@@ -12,7 +12,7 @@ perf.recordNetwork(urlPattern: "/v1/feed", method: "GET", status: 200,
                    durationMs: 180, failed: false)                       // perf.network
 var request = URLRequest(url: ordersURL)                                  // the request you are about to send
 let trace = PharenTraceContext.make()                                     // or PharenTraceContext(traceparent:) from a header your tracing set
-request.setValue(trace.traceparent, forHTTPHeaderField: "traceparent")   // your request, your header — the SDK never adds one
+request.setValue(trace.traceparent, forHTTPHeaderField: "traceparent")   // your request, your header — the SDK does not add one
 perf.recordNetwork(urlPattern: "/v1/orders/{id}", method: "POST", status: 201,
                    durationMs: 240, failed: false, trace: trace)         // perf.network with trace_id + span_id
 perf.recordThermalState(state: .serious, previous: .fair, previousStateSeconds: 95,

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		366C47B14B75A38AB08D3969 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E403A2423A33AAD9B45050 /* Brand.swift */; };
 		3A54ED88A0300D6D5689B484 /* PharenSDK in Frameworks */ = {isa = PBXBuildFile; productRef = E0299354C56F57B5A1E40A77 /* PharenSDK */; };
+		6D42C75B6CDD552B64AF91F8 /* PrivacyMaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD16BD6646C59FF86E590B96 /* PrivacyMaskView.swift */; };
 		7F6E083CD398BAA6EE57C810 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF4E83E1AA94F11F953C067 /* SettingsView.swift */; };
 		B0722BC8D4884CBD365637FF /* SampleModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB55FA486FAEEB93A071200F /* SampleModel.swift */; };
 		C07D5D9F12E251DEAF663ACE /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D313BFE81E96151BEDBABA /* HomeView.swift */; };
@@ -28,6 +29,7 @@
 		8A990D2C525134CC58F7534A /* PushAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushAppDelegate.swift; sourceTree = "<group>"; };
 		A28206BB67F8F6AF58A5CDEA /* PharenSample.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PharenSample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB55FA486FAEEB93A071200F /* SampleModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleModel.swift; sourceTree = "<group>"; };
+		CD16BD6646C59FF86E590B96 /* PrivacyMaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyMaskView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +68,7 @@
 				21D313BFE81E96151BEDBABA /* HomeView.swift */,
 				0805DECEFFA4876EF7319257 /* Info.plist */,
 				235B429ACD83D6A965F3736E /* PharenSampleApp.swift */,
+				CD16BD6646C59FF86E590B96 /* PrivacyMaskView.swift */,
 				76C95825B75F3EAE0B9ED993 /* PrivacyView.swift */,
 				8A990D2C525134CC58F7534A /* PushAppDelegate.swift */,
 				BB55FA486FAEEB93A071200F /* SampleModel.swift */,
@@ -148,6 +151,7 @@
 				366C47B14B75A38AB08D3969 /* Brand.swift in Sources */,
 				C07D5D9F12E251DEAF663ACE /* HomeView.swift in Sources */,
 				FD66E7141A5DDCFC4BF9FB4C /* PharenSampleApp.swift in Sources */,
+				6D42C75B6CDD552B64AF91F8 /* PrivacyMaskView.swift in Sources */,
 				E47E242FCC0BB6C4133F565B /* PrivacyView.swift in Sources */,
 				CAC5F4D2DDEC317AAEA59D21 /* PushAppDelegate.swift in Sources */,
 				B0722BC8D4884CBD365637FF /* SampleModel.swift in Sources */,

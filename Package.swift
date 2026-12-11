@@ -19,8 +19,8 @@
 // No third-party dependencies: the framework links Foundation and the system frameworks only.
 import PackageDescription
 
-let version = "2.2.0"
-let checksum = "ae90145f4004ebfdb43c5a2c578dbc507e6dfbee9a7db9dea38bd355ab5413fd"
+let version = "2.3.0"
+let checksum = "bfea25534a279e036a7d41d5896198bfb6a30adddc2f44feda6d3b6089a69e26"
 
 // PHAREN_SDK_LOCAL_XCFRAMEWORK=<absolute path to a PharenSDK.xcframework> points this package at
 // a local build instead of the release archive — the way the SDK's own samples and verification

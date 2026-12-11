@@ -1,39 +1,91 @@
 # Changelog
 
+## 2.3.0 — 2026-12-11
+
+- **Banners and sheets for app notices.** Notices can appear as a banner or a sheet as well as a
+  full-screen cover, so maintenance, update-available and the new what's-new notices now show.
+  People can close a banner or sheet, reported as `app.notice_dismissed`, and a sheet counts
+  against your prompt budget. See [App notices](Guides/App-Notices.md).
+- **Notices in debug builds.** Debug builds now draw notices as an App Store build does, with a
+  debug-only Dismiss on each cover and console changes arriving without a relaunch. The developer
+  panel previews each notice and says why one is not shown.
+- **Memory and debugger at exit.** `app.exit` adds `memory_footprint_bytes`,
+  `memory_available_bytes` and `debugger_attached`, to help tell a memory kill or a debugger stop
+  from other exits. See [Crashes and errors](Guides/Crashes-and-Errors.md).
+- **Device details in reports.** A report started from the SDK's form carries the screen the app
+  last named, as `screen` on `feedback.report`. It also carries device details, on by default and
+  turned off with `diagnostics.deviceProfile.enabled`: the form shows the person's own figures,
+  such as free storage, heat and the battery where the app has turned battery monitoring on, counts
+  the app's memory and processor readings without showing them, and lets the person remove them
+  from the report.
+- **App log in reports.** With `diagnostics.logs` on, `Pharen.log(_:level:subsystem:category:)`
+  writes a line a report can carry, and `diagnostics.logs.systemLog`, also off by default, adds the
+  app's own entries from the system log. The form names the log and counts its lines, and the
+  person can remove it but not open it.
+- **Steps in reports.** With `diagnostics.steps` on, a report can carry the screens and taps that
+  led to it (screens and taps in UIKit, and in SwiftUI the screens your app names with
+  `Pharen.screen`), and `diagnostics.steps.onScreenText` adds screen titles and the labels of
+  tapped controls. Both are off until your build turns them on, and, like the log, steps are
+  named, counted and removable on the form but do not open, and are not kept while the person has
+  granted `health`. Before a log line's message or a step is kept, the SDK replaces what looks
+  like a credential, a card number or an email address with `[redacted]`; this catches common
+  shapes, not every one. See [Feedback](Guides/Feedback.md).
+- **App Privacy.** The SDK's privacy manifest adds Other Diagnostic Data, for the app log, and App
+  Functionality as a purpose of Product Interaction, for steps, both linked and not used for
+  tracking, and a disk-space reason for the free-storage figure. Device details are Performance
+  Data, which the manifest already declares, and are on by default. Review your App Privacy answers
+  against Xcode's privacy report, and cover the log and steps in your privacy notice if you turn
+  them on (see [Privacy](Guides/Privacy.md)).
+- **Evaluation keys.** A development build logs a warning when its evaluation key is not served,
+  with the next step.
+- **Consent and sign-out.** Capturing fatal crashes, network diagnostics and breadcrumbs requires
+  `telemetry`, and withdrawing it clears them. `reset()` and withdrawing a purpose now also apply
+  to work still on its way to being sent, and can close an open report, rating card or survey
+  without sending it (see [Privacy](Guides/Privacy.md)).
+- **API changes.** `PharenBundlePartKind` gains `deviceProfile`, `logs` and `steps`,
+  `PharenDiagnosticsSettings` gains `deviceProfile`, `logs` and `steps`, and
+  `attachmentAvailability` can report `offByDefaultForHealth` where it reported
+  `offByRuntimeSetting`. `PharenBundlePartKind.consentPurpose` is deprecated; use
+  `consentPurpose(trigger:)`.
+- **Less in each diagnostic.** Network paths are redacted more thoroughly, and the preferred
+  language is recorded with less detail.
+- **Fixes.**
+  - An unusable configuration no longer replaces the last good one.
+  - An evaluation key works with longer app ids.
+  - When an evaluation key's policy check is answered as unauthorized, the SDK keeps what is
+    waiting and tries again later.
+  - A rating card or survey is counted as shown only once it appears.
+  - A rating card no longer closes the app's own sheets as it goes away.
+
 ## 2.2.0 — 2026-11-20
 
-- **Console output.** SDK lines start with `[Pharen]` and their level. By default, a
-  development build writes a line when the SDK starts and when something changes what it does;
-  other builds write only what needs your attention. Set how much the SDK writes with
-  `config.logLevel` or the `PharenLogLevel` Info.plist key. See
+- **Console output.** SDK lines start with `[Pharen]` and their level. Set how much the SDK writes
+  with `config.logLevel` or the `PharenLogLevel` Info.plist key. See
   [Console output](Guides/Configuration.md#console-output).
 - **Push in a SwiftUI app.** The sample's `PushAppDelegate.swift` is an app delegate for push,
   ready to copy. See [Push](Guides/Push.md#in-a-swiftui-app).
-- **Feedback attachments.** People can preview an attachment, draw on it in a choice of colors
-  or pixelate part of it, and take a screenshot when they choose. Pixelation is burned into the
-  image that is sent and uses no pixels from the area it covers. Set
-  `config.diagnostics.attachments.screenRecording.enabled = true` to allow silent screen
-  recordings of up to 30 seconds, or short videos from Photos. Recordings show the person's
-  touches and blank out screens your privacy masks cover. The capture controls use your brand's
-  accent color when it is legible.
+- **Feedback attachments.** People can preview an attachment, mark it up or pixelate part of it,
+  and take a screenshot. Set `config.diagnostics.attachments.screenRecording.enabled = true` to
+  allow short screen recordings or videos from Photos. In-app recordings show the person's touches
+  and respect your privacy masks; a video picked from Photos is not masked.
 - **Evaluation builds.** Under an evaluation key, the SDK sends only the events your evaluation
-  collects. Rating prompts still appear as configured; surveys appear when your evaluation
-  collects survey answers. The first report can offer to attach a picture.
-- **The report form.** The context your app passes to `presentReport(category:context:)`
-  appears with the attachments, as part of what is sent; a tap shows all of it.
-- **Secondary text.** Captions and notes on the SDK's forms, prompts and notices meet 4.5:1
-  contrast, including where the system's secondary color is too faint.
+  collects. Rating prompts appear as configured, and surveys when your evaluation collects survey
+  answers.
+- **The report form.** The context your app passes to `presentReport(category:context:)` is shown
+  with the attachments, as part of what is sent.
+- **Secondary text.** Captions and notes on the SDK's forms, prompts and notices have stronger
+  contrast.
 
 ## 2.1.0 — 2026-11-10
 
 - **Private evaluation builds.** When evaluation is enabled for your organization, use an
-  evaluation key to try Pharen in a private Debug build with your app’s settings and consent
-  choices. To verify your integration, send a text report and find it in Feedback.
-- **Feedback and surveys.** The forms acknowledge submission on the device. Check the console
-  for delivery. If a selected image cannot be prepared, the report form keeps the draft so the
-  person can retry or remove the image.
-- **Crash and session recovery.** Crash reports with a recorded delivery scope keep it. The
-  SDK attaches session context when it can match the crash to the same install and session.
+  evaluation key to try Pharen in a private Debug build. To verify your integration, send a text
+  report and find it in Feedback.
+- **Feedback and surveys.** The forms acknowledge submission on the device; delivery shows in the
+  console. If a selected image cannot be prepared, the report form keeps the draft so the person
+  can retry or remove it.
+- **Crash and session recovery.** A crash report carries its session's context when the SDK can
+  match it to the same install and session.
 
 ## 2.0.0 — 2026-10-23
 
@@ -41,52 +93,44 @@ The first Swift Package Manager release of PharenSDK.
 
 ### Compatibility
 
-- **Stable API for 2.x.** The public API follows Semantic Versioning: a breaking change comes
-  only with a new major version, so `from: "2.0.0"` resolves every 2.x release, and nothing
-  public is removed or changed incompatibly before 3.0.0. A later 2.x release can require a
-  newer Xcode; the README states the floor for each release. Support windows and
-  end-of-support notice periods are in the
+- **Stable API for 2.x.** The public API follows Semantic Versioning: `from: "2.0.0"` resolves
+  every 2.x release, and a breaking change comes only with a new major version. A later 2.x
+  release can require a newer Xcode; the README states the floor. Support windows are in the
   [SDK support policy](https://www.pharen.ai/docs/sdk-support).
 - **Platforms.** iOS 15 and later, on device and in the Simulator (arm64 and x86_64), plus a
-  macOS 13 slice for test targets. Built with Xcode 26.0.1 (Swift 6.2), the oldest Xcode that
-  can read this release's module interface. The public API is `Sendable`, so a plain
-  `import PharenSDK` works in the Swift 6 language mode.
-- **Install.** Swift Package Manager only, with no third-party dependencies. The package
-  resolves one compiled XCFramework, `PharenSDK.xcframework.zip`, from this repository's
-  Releases. The manifest pins the archive's SHA-256, and the archive is codesigned. Each
-  platform slice carries its module interface, its documentation and the SDK's privacy manifest;
-  the archive carries no debug symbols for the SDK. See the README's [Install](README.md#install-spm) section.
+  macOS 13 slice for test targets. Requires Xcode 26.0.1 or later (Swift 6.2). The public API is
+  `Sendable`, so it works in the Swift 6 language mode.
+- **Install.** Swift Package Manager only, with no third-party dependencies. The package resolves
+  one compiled, codesigned XCFramework from this repository's Releases, pinned by its checksum.
+  See the README's [Install](README.md#install-spm) section.
 
 ### What the SDK does
 
-- **Consent at the boundary.** Every event rides a purpose (`telemetry`, `behavioral`,
-  `identity` or `content`; `health` is reserved for special-category data). An event whose
-  purpose is not granted is dropped before it is stored or sent, and withdrawing a purpose
-  also clears what is already queued.
-- **Crashes, hangs and errors.** Fatal crashes, recorded and sent on the next launch;
-  system-diagnosed hangs; exits no crash report describes; handled errors with a breadcrumb
-  trail. Your app's frames are symbolicated on the platform from the dSYMs you upload; a frame
-  inside the SDK is attributed to `PharenSDK`, not named.
-- **Sessions and analytics.** Automatic sessions (15 minutes of inactivity, 4 hours at most),
-  `track`, `screen`, `identify` and `reset`. Identity traits go to a restricted store, never
-  to the event stream.
+- **Consent at the boundary.** Every event belongs to a consent purpose (`telemetry`,
+  `behavioral`, `identity` or `content`; `health` is reserved for special-category data). An
+  event whose purpose is not granted is not stored or sent, and withdrawing a purpose clears what
+  is queued under it.
+- **Crashes, hangs and errors.** Fatal crashes, system-diagnosed hangs, exits no crash report
+  describes, and handled errors with breadcrumbs. Your app's frames are symbolicated from the
+  dSYMs you upload.
+- **Sessions and analytics.** Automatic sessions, `track`, `screen`, `identify` and `reset`.
+  Identity traits go to a restricted store, separate from the event stream.
 - **Performance.** App start, screen render, network timing and thermal state.
-- **Feedback.** A reporting sheet that opens on a shake or from your own button. NPS and CSAT
+- **Feedback.** A reporting sheet that opens on a shake or from your own button, NPS and CSAT
   forms, contextual reports, an optional reporter address, and screenshots that respect your
   privacy masks.
-- **Ratings.** The system rating prompt and a rating question, both shown only under a policy
-  you serve.
-- **Deep links and push.** Inbound universal links confirmed by the platform before routing,
-  and push token registration with receipts.
+- **Ratings.** The system rating prompt and a rating question, shown under a policy you serve.
+- **Deep links and push.** Inbound universal links, confirmed by the platform before routing, and
+  push token registration.
 - **Remote configuration.** Flags, a remote stop for the SDK, and app notices: update required,
   retired, outage, kill switch and waiting room.
 - **Field diagnostics.** Recent network requests and app context attached to reports and
   crashes, under limits you control.
 - **Storage and monetization.** The app's storage footprint, cleanup and storage-pressure
   signals, and the paywall, purchase and usage-limit funnel.
-- **Delivery.** A durable offline queue with batching, backoff and a bounded on-device budget.
-- **Localization and accessibility.** The SDK's own screens ship in 21 languages and support
-  Dynamic Type, VoiceOver, Reduce Motion and dark mode.
+- **Delivery.** A durable, size-limited offline queue with batching and retries.
+- **Localization and accessibility.** The SDK's own screens are localized and support Dynamic
+  Type, VoiceOver, Reduce Motion and dark mode.
 
 The [README](README.md) is the overview, each capability has its own guide in
 [`Guides/`](Guides), and [AGENTS.md](AGENTS.md) is the condensed guide for coding agents.

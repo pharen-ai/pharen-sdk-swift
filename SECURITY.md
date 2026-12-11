@@ -26,19 +26,19 @@ Published archives remain immutable: a patch is a new release.
 - **Zero third-party dependencies — Foundation and Apple's system frameworks only.** The
   supply chain is reviewable from this repository alone: the manifest declares one binary target and no package
   dependencies, the framework links only system frameworks (`otool -L`), and the archive is
-  pinned by SHA-256 in the manifest, so no transitive package and no substituted archive
-  can introduce behavior the release does not carry.
+  pinned by SHA-256 in the manifest, so the release has no transitive package and a
+  substituted archive fails resolution.
 
 - **The ingest key is a public, organization-bound client credential.** It ships inside the app
   binary by design and is extractable from any distributed build; its security property is
   not secrecy but *scope*. Every request it authenticates is confined to the one organization the
   key is bound to — the server stamps `org_id` from the credential (no client value is
   read) and either derives `app_id` from a per-app key or checks the one a client sends against
-  the credential's scope, refusing any other (this SDK sends none) — so a key can never read or
+  the credential's scope, refusing any other (this SDK sends none) — so a key does not read or
   write another organization's data. The server decides `environment` from the credential too: a build
   may declare one of that organization's test environments, which a test key may use and a live key
-  never does, so a declaration can neither reach the live environment nor create one, and the
-  SDK never stamps an environment itself. Within that organization, the key authenticates a bounded set of
+  does not, so a declaration neither reaches the live environment nor creates one, and the
+  SDK does not stamp an environment itself. Within that organization, the key authenticates a bounded set of
   endpoints, not events alone:
   - `POST /v1/batch` — submit events.
   - `POST /v1/identity` — write identity traits (which may be PII) to the organization's
@@ -47,7 +47,7 @@ Published archives remain immutable: a patch is a new release.
     settings, rating rules, feature state). A read, scoped to the credential.
   - `POST /v1/push/register` — register this install's push token.
   - `POST /v1/feedback/{id}/contact` — attach a way to reach the reporter to a report
-    already accepted. A write into the same restricted store, never readable by the key.
+    already accepted. A write into the same restricted store, which the key cannot read.
   - `POST /v1/diagnostics/declare` and the upload it authorizes — a diagnostic bundle for a
     report or a crash. A write; bundles are not readable by the key.
   - `GET /v1/builds/latest` — read the pointer to the app's newest installable build. Treat
@@ -59,12 +59,11 @@ Published archives remain immutable: a patch is a new release.
   - `POST /v1/links/lookup` — resolve a link the app was opened with to its current
     destination and campaign. A read of the organization's own link data, by the link's URL.
   The key does **not** grant read access to the event stream, analytics, or another app's
-  scope, and it cannot elevate to the console or query planes (those use distinct credentials).
+  scope, and it does not elevate to the console or query planes (those use distinct credentials).
 
 - **The SDK kill switch, served.** Cached on the device and applied before anything is
-  recorded, so a killed SDK stays killed across launches — but it cannot rescue an app that crashes before
-  its first successful config fetch. The SDK has no client-side crash-loop breaker; it only
-  thins the crash reports a looping build sends.
+  recorded, so a killed SDK stays killed across launches. It takes effect after the first successful
+  config fetch, so it does not stop an app that crashes before then.
 
 - **On-disk state is protected at rest.** Everything the SDK persists (pending events, crash
   reports, failed identity payloads, diagnostic bundles) lives under Application Support with

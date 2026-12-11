@@ -2,8 +2,8 @@
 
 Part of the [PharenSDK guides](../README.md#guides).
 
-System → user transport. The SDK registers the token and reports receipts; it never presents
-a notification and never builds a chat surface.
+System → user transport. The SDK registers the token and reports receipts; it does not present
+a notification or build a chat surface.
 
 ```swift
 func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
@@ -34,7 +34,7 @@ struct MyApp: App {
 An app that already has a delegate copies the file's three methods into it instead, a SwiftUI
 app attaching one delegate: the two above, and
 `application(_:didFinishLaunchingWithOptions:)`, which asks Apple for the token — an app that
-never makes that call is never handed one:
+does not make that call is not handed one:
 
 ```swift
 func application(_ application: UIApplication,
@@ -51,6 +51,6 @@ When to ask is your app's decision — `UNUserNotificationCenter.current().reque
 moment the notifications make sense. The SDK reads the answer on its own each time the app
 becomes active.
 
-Registration is gated by `behavioral` — without it the token never leaves the device — and
+Registration is gated by `behavioral` — without it the token does not leave the device — and
 carries the build's APNs environment (sandbox or production). A token handed over while the SDK is switched off, or while push is not
 being provided to this install, is kept on the device and sent once it is.

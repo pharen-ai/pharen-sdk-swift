@@ -12,14 +12,18 @@ struct PharenSampleApp: App {
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var appDelegate
 
     init() {
-        // One line, as early as possible. The key and the launch-time consent come from
+        // One call, as early as possible. The key and the launch-time consent come from
         // Info.plist (`PharenIngestKey`, `PharenConsentGrantedAtBuild`) — the plist form, so the
         // settings screen can show the launch grant even with no key; in your app,
         // `Pharen.start(granting:)` is the line to prefer, where a reviewer sees it. With no
         // key the SDK stays off and `start` returns nil — the recommended way to keep a
-        // local build silent. No configure block here, so the settings screen shows consent
-        // deciding the pictures default.
-        Pharen.start()
+        // local build silent. The block that follows changes the parsed configuration before
+        // the SDK starts: it lets a person record the app from the report form, or choose a
+        // short video from Photos. It leaves pictures unset, so the settings screen still shows
+        // consent deciding the pictures default, and a recording follows that answer.
+        Pharen.start { config in
+            config.diagnostics.attachments.screenRecording.enabled = true
+        }
     }
 
     var body: some Scene {

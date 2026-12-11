@@ -197,7 +197,7 @@ final class SampleModel: ObservableObject {
         case nil: return "SDK off"
         case .available: return "On — the frame at the trigger, plus any the person picks"
         case .offByDefaultForHealth: return "Off by default — health is granted"
-        case .offBySetting: return "Off — a setting (compiled, served, count 0, or the kill switch)"
+        case .offBySetting: return "Off — a setting, the kill switch, or report withholding"
         case .offByRuntimeSetting: return "Off — the switch below"
         case .offByConsent: return "Off — pictures may not leave under the content purpose"
         // A reading a later SDK adds: on or off from the SDK's own answer, so the row's switch

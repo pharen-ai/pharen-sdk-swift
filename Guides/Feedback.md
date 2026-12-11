@@ -21,7 +21,7 @@ report calls above give it, and so do the survey calls,
 |---|---|---|
 | `.presented` | the form is on screen, ready to send | nothing to add |
 | `.refused(reason)` | feedback is refused right now, for `reason`. From a report call, reports are refused (`reportRefusal` gives the same reason) and the form opened on the refusal, saying why; from a survey call, nothing opened, and the reason is the one `reportRefusal` gives, except `.withheld` while a notice covers your app | nothing to add: the person who asked to report has been told, and the person did not ask for a survey |
-| `.unavailable` | nothing opened — another of the SDK's surfaces is on screen (the reporting flow, a survey form, the rating question's card, and for a survey call the platform's rating sheet the SDK has just asked for), there is no window to present from, or the screen in front is being presented or dismissed. A survey call answers this only once every rule of its policy has let the survey through | from a report call, say it could not open; from a survey call your app made on its own, nothing to add |
+| `.unavailable` | nothing opened — another of the SDK's surfaces is on screen (the reporting flow, a survey form, the rating question's card), there is no window to present from, or the screen in front is being presented or dismissed. A survey call answers this only once its policy has let the survey through | from a report call, say it could not open; from a survey call your app made on its own, nothing to add |
 | `.invalidContext` | nothing opened — `presentReport`'s `context` is empty, only whitespace or past its bound | say it could not open |
 | `.ineligible(reason)` | nothing opened — the survey `presentNPS()` or `presentCSAT()` asked for is not presented now, for the first rule of its policy that said no | nothing to add: the person did not ask for it |
 
@@ -30,17 +30,16 @@ call's turn, so its answer is what happened. None of them is a send. The sheet c
 be ignored.
 
 The sheet is the only way a report reaches the platform through the SDK — there is no call that
-submits from a form your app draws. It acknowledges submission, and the console shows delivered reports. Let the form handle
-the acknowledgment. `reportRefusal` is the same answer read before
+submits from a form your app draws. The form acknowledges submission itself, and the console shows delivered reports. `reportRefusal` is the same answer read before
 anything opens: `.collectionOff` when the SDK is off (compiled or remote), `.consentMissing`
 when `content` is not granted, `.withheld` when reports are not being provided to this install
 right now. Read it to say "reports are off" in your own UI rather than offering a way to report
 that cannot send; the sheet reads it too, and says so in place of the form. Free text is stored
-verbatim behind authenticated read and never logged; disclose its handling to your users.
+as written, readable only with authentication, and is not logged; disclose its handling to your users.
 
 **The platform mark.** On a plan without white-label, every step of the sheet — the picker and the
 form — ends in a footnote, **Powered by Pharen**, in the language the sheet's own strings are read
-in. It is plain text, never a link, and drawn only when the configuration your app has fetched says
+in. It is plain text, not a link, and is drawn only when the configuration your app has fetched says
 so: a first launch before any configuration has arrived shows none. It is not one of the strings
 you can override ([Localization](Localization-and-Branding.md#localization)). The rating question's card and app notices carry no mark on
 any plan.
@@ -49,8 +48,8 @@ any plan.
 
 For a report started from something specific in your app — a result it computed, an item it
 flagged — `presentReport` opens the form for one kind with **context** from your app, sent with
-the report as its `context`. The form shows it after the question, first among the attachments,
-as an item captioned **Sent with your report**: read-only, never drawn as a field, and cut short
+the report as its `context`. The form shows it after the question, first under the heading
+**Sent with your report**, apart from the attachments: read-only, not a field, and shortened
 after a few lines, so keep it to a line or two that tells the person what the report is about. A
 tap on it shows all of it, selectable. The person may add their own words
 or send the context alone; everything else about the form holds, the mark and the submission
@@ -66,7 +65,7 @@ outcome included.
     case .unavailable, .invalidContext:
         showCouldNotOpen()     // nothing opened
     case .ineligible:
-        break                  // answered only by presentNPS() and presentCSAT(), never by this call
+        break                  // answered only by presentNPS() and presentCSAT(), not by this call
     @unknown default:
         break                  // an answer a later SDK adds
     }
@@ -75,7 +74,7 @@ outcome included.
 
 `presentReport(category:context:)` on `feedback` and `presentFeedbackReport(category:context:)`
 on the facade are the same call, and answer what happened (the table above). `context` is at most **2,000 characters** (Unicode code
-points; an emoji is one) and is refused whole, never shortened: one that is longer, or empty or
+points; an emoji is one) and is refused whole, not shortened: one that is longer, or empty or
 only whitespace, opens nothing, answers `.invalidContext`, and writes a line to the device log.
 While `reportRefusal` is non-nil the form opens as `presentSheet(category:)` does — saying why in
 place of its field — and the answer is `.refused` with that reason. `.unavailable` while
@@ -85,17 +84,15 @@ present from. Put no identifiers, file paths or absolute dates in
 
 ## Surveys: `presentNPS()` and `presentCSAT()`
 
-Both forms use the **native** layout template: system typography, colors and sheet controls.
-This is the only shipped template; there is no layout selector or configuration field.
+Both forms use the **native** layout: system typography, colors and sheet controls.
 
 The SDK draws two surveys. **NPS** asks how likely the person is to recommend your app, 0 to 10,
 with labeled endpoints; **CSAT** asks how satisfied they are, 1 to 5, each score a number and a
 word. One screen: choosing a score reveals the follow-up for its band (0–6 / 7–8 / 9–10, or
 1–2 / 3 / 4–5) and an optional comment of up to 10,000 characters, and nothing is sent until the
 person presses Send. Closing the form sends no score; once a comment is typed, closing asks first.
-The form acknowledges submission. Verify delivery in the console. The forms carry the platform
-mark when your plan does, and your app learns whether a form was presented. The score stays with
-the SDK and service.
+The form acknowledges submission; verify delivery in the console. The forms carry the platform
+mark when your plan does. Your app learns whether a form was presented, not the score.
 
 ```swift
 @MainActor func orderDelivered() {
@@ -107,8 +104,8 @@ A survey is presented only under the policy you serve (`feedback.nps`, `feedback
 `enabled` is the only switch. The policy holds the wording per language, the cooldown (90 days for
 NPS and 30 for CSAT unless it names one), `once_per_version` (off unless it turns it on), minimum
 launches, days and sessions since a failure, and triggers. Days since install count from the
-first launch with an SDK that has the surveys — or from your first rating checkpoint, if that was
-earlier — so an install updated from an older SDK starts counting at the update. Your call answers
+first launch on an SDK version that has the surveys, or from your first rating checkpoint if that
+was earlier. Your call answers
 `.ineligible(reason)`
 with the first rule that said no, and `.refused` — presenting nothing — when feedback is refused
 right now; `.unavailable` when there is nothing to present from or another of the SDK's surfaces is
@@ -123,7 +120,7 @@ first holds a rule naming the event, and need `behavioral`. The NPS form can als
 checkpoint, as the rating prompt has.
 
 **One prompt per launch.** The first prompt the SDK reaches by itself in a launch — timed or after an
-event, of any kind — is the only one it reaches. Your app's own call is never refused for this, and
+event, of any kind — is the only one it reaches. Your app's own call is not refused for this, and
 counts as that launch's prompt. A policy can take a kind out of the limit with
 `launch_limit: exempt`; the prompt budget still bounds it.
 
@@ -142,12 +139,11 @@ opens on a compact picker
 titled **Need help?**, asking what kind of report this is — **Report a problem**, **Suggest an
 improvement**, **Ask a question** — and the choice opens a form already carrying that title and that question,
 with a photo picker and a screenshot of the frame at the moment of the shake (taken *before*
-any of it appears, so the picture never shows the surface that asked for it). The chosen kind
-travels with the report as its category, which is what lets the console group reports by
-kind.
+any of it appears, so the picture does not show the surface that asked for it). The chosen kind
+travels with the report as its category.
 
-A picker a shake opened closes itself after 30 seconds if nobody touches it, silently; a touch anywhere on it, or
-choosing any option, cancels that. The form never closes by itself.
+A picker a shake opened closes itself, silently, if nobody touches it; a touch anywhere on it, or
+choosing any option, cancels that. The form does not close by itself.
 
 Prefer an explicit trigger, or no shake at all? Set `shake.enabled` to `false` and call
 `Pharen.shared?.presentFeedbackSheet()` from your own button or settings row; it works whether
@@ -156,8 +152,8 @@ opens that form directly, for a settings row that has already asked the question
 
 Shake is a property of the build, not of a distribution channel: an app that wants it only in
 internal builds sets `shake.enabled` from its own build configuration. Remote config can
-only narrow it — a remote `false` kills the surface on the next shake without a release, and a
-remote `true` never switches it on for an app that compiled it off.
+only narrow it — a remote `false` turns the surface off on the next shake without a release, and a
+remote `true` does not switch it on for an app that compiled it off.
 
 When feedback cannot be delivered — collection off, `content` not granted, or reports withheld —
 the picker says so instead of offering ways to report, using `PharenFeedbackRefusal.message`. While reports are withheld or nothing is being collected, a shake
@@ -173,8 +169,8 @@ collects an email address, stored beside the install id: the SDK's privacy manif
 and what the install sends as linked too. To collect nothing, set `feedback.contact.mode` to `.hidden`, or the `PharenFeedbackContact`
 Info.plist key to `hidden`; to insist on one, `.required`.
 
-The address never rides the event stream. It travels by its own call once the report has been
-accepted, and a report is never delayed or lost because that call failed — so a person's report
+The address is not sent on the event stream. It travels by its own call once the report has been
+accepted, and a report is not delayed or lost because that call failed — so a person's report
 reaches you whether or not they chose to leave an address. The field pre-fills from the email
 trait you passed to `identify`, and otherwise from the last address typed on that device, which
 is kept locally and sent only as part of a submission. It is editable and clearable, and clearing
@@ -182,19 +178,61 @@ it is what forgets it. Withdrawing `content` or `identity` consent deletes every
 holding.
 
 Remote configuration can move an asking app between `optional` and `required`, and can hide the
-field — it can never widen a build that compiled `.hidden` back into asking.
+field — it does not widen a build that compiled `.hidden` back into asking.
+
+## Diagnostics on the form
+
+What the SDK collects for a report where your build turned it on — how the device was doing, the
+app's log, and the screens and taps before the report — shows on the form as one
+**Diagnostics** item under **Sent with your report**, naming what it holds. A tap opens the list;
+the person can remove any part, one at a time, and the item leaves the form once the last is
+gone.
+
+Device details open to show the person's own figures as sent: free storage first, then the device's
+temperature, the battery where your app has turned battery monitoring on, and the connection and
+orientation. The app's own performance readings (its memory and processor use) are counted there,
+not shown: they measure your app, not the person. The report carries every reading.
+
+Steps record screens and taps in UIKit: a screen by the name your app gives it with `Pharen.screen`
+or by its view controller's class, and a tap by the control's class and accessibility identifier.
+In SwiftUI, a screen is recorded when your app names it with `Pharen.screen`, and taps are not
+recorded. A SwiftUI screen your app does not name records no step, so the steps after it are shown
+on the screen before; name each SwiftUI screen with `Pharen.screen` so its steps land on it. The
+app's log and the steps do not open. Each row shows that it rides, how many lines or steps it holds
+and what it is for, and offers Remove. Both are written in your code's terms for your team, so the
+person sending the report does not read them: leave secrets, credentials, health data and other
+people's data out of `Pharen.log` (its subsystem and category names included), the names you give
+screens and your accessibility identifiers, and cover both in your privacy notice. Before a log
+line's message or a step is kept, the SDK replaces what looks like a credential (a password or
+token value, an authorization header, a JSON Web Token, a password in a URL), a card number or an
+email address with `[redacted]`. That catches common shapes, not every one, so it backs up what you
+leave out rather than standing in for it. A tap records the tapped control's accessibility
+identifier even with on-screen text off, so mark a keypad built from buttons, and any control whose
+identifier or label shows what was entered, with `pharenPrivacyMask`: a tap on a masked view, or
+inside its rectangle, is not recorded. While a view masked in SwiftUI shows, screens record no
+title, and taps in its window no label; keep what a mask covers out of navigation titles too, since
+a back button shows the title once the masked screen has gone. By default a marked view keeps the
+screen out of any picture
+while it shows; `.coverRegion` fills only its rectangle and keeps the rest. See [Field
+diagnostics](Field-Diagnostics.md). On-screen text in steps is your build's choice alone; the
+served configuration can turn it off, never on. Your team reads everything on the report, and, on a
+build that carries the developer panel, under the panel's **Diagnostics** section, which shows
+every part a report started now carries in full, with nothing to remove.
+
+While the person has granted `health`, the SDK keeps neither the app's log nor the steps, whatever
+your build sets: what it held goes when the grant is made, and the platform's log is read only from
+when the grant is withdrawn. Neither part can be shown before Send, and a line or a screen name
+could carry the data that grant is for. The SDK cannot catch health data your app writes on an
+install that never granted `health`, so keep it out of both.
 
 On builds that are not the one customers get — debug builds, ad-hoc or development-signed
 installs, and in-house (enterprise) builds — the picker also carries a
 **Developer** row opening the dev build panel: build identity, install date, SDK and endpoint
 info, granted consent purposes, and an update check that offers an in-place install link when a
 newer build exists. The check runs only when the panel opens, and sends nothing about the
-device. Store and TestFlight installs
-never see the Developer row, regardless of the knob.
+device. Store and TestFlight installs do not show the Developer row.
 
 On every such build but an in-house one, the panel's SDK section also shows the SDK version's
 stage — "1.2.0 · Deprecated", in words beside a symbol — its end-of-support and end-of-life
-dates and the version to upgrade to, whether new development on it is still accepted, and this
-install's service state. The stage and dates are read when the panel opens, and not while the
-install is not served or the SDK is switched off; the service state shows with no network at
-all. While the install is not served, no update is offered.
+dates, the version to upgrade to, whether new development on it is still accepted, and this
+install's service state.

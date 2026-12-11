@@ -30,13 +30,13 @@ struct SettingsView: View {
             } header: {
                 Text("Help")
             } footer: {
-                Text("Both rows open the flow a device shake opens, and work whether or not shake is on. A report carries the message, the kind, the pictures the person chose to attach, and an email address if they gave one. Diagnostics ride with it under the telemetry purpose — recent network timings and the breadcrumb trail, never screen or user content. The message, the pictures and the address are the only content collected.")
+                Text("Both rows open the flow a device shake opens, and work whether or not shake is on. A report carries the message, the kind, the pictures and recordings the person chose to attach, and an email address if they gave one. Diagnostics ride with it under the telemetry purpose — recent network timings and the breadcrumb trail, never screen or user content. The message, the pictures, the recordings and the address are the only content collected.")
             }
 
             Section {
                 consentToggle(.telemetry, "Telemetry", "Crashes, handled errors, performance.")
                 consentToggle(.behavioral, "Behavioral", "Sessions, screen views, tracked events.")
-                consentToggle(.content, "Content", "What a person submits: feedback and its pictures.")
+                consentToggle(.content, "Content", "What a person submits: feedback and its pictures and recordings.")
                 consentToggle(.identity, "Identity", "Connecting activity to a customer id.")
                 // The one purpose an app cannot grant at launch — only a switch like this one, the
                 // person's own act. Reserved in this version: nothing is sent under it.
@@ -52,9 +52,9 @@ struct SettingsView: View {
             Section {
                 // One reading of the forecast for the row: its switch and its reason agree.
                 let pictures = model.pictures
-                ReportPartRow(title: "Pictures", purpose: PharenBundlePartKind.attachment.consentPurpose, isOn: pictures?.isAvailable, detail: SampleModel.picturesLine(pictures))
-                ReportPartRow(title: "Network trace", purpose: PharenBundlePartKind.networkTrace.consentPurpose, isOn: model.carries(.networkTrace), detail: "Recent request timings, never bodies")
-                ReportPartRow(title: "Breadcrumbs", purpose: PharenBundlePartKind.breadcrumbs.consentPurpose, isOn: model.carries(.breadcrumbs), detail: "Your app's trail before the report")
+                ReportPartRow(title: "Pictures", purpose: PharenBundlePartKind.attachment.consentPurpose(trigger: .feedback), isOn: pictures?.isAvailable, detail: SampleModel.picturesLine(pictures))
+                ReportPartRow(title: "Network trace", purpose: PharenBundlePartKind.networkTrace.consentPurpose(trigger: .feedback), isOn: model.carries(.networkTrace), detail: "Recent request timings, never bodies")
+                ReportPartRow(title: "Breadcrumbs", purpose: PharenBundlePartKind.breadcrumbs.consentPurpose(trigger: .feedback), isOn: model.carries(.breadcrumbs), detail: "Your app's trail before the report")
                 // A switch a person can flip. It only narrows, so nothing here can widen collection.
                 Toggle(isOn: Binding(
                     get: { model.picturesEnabledAtRuntime },

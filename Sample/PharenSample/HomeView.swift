@@ -100,6 +100,23 @@ struct HomeView: View {
                     }
                 }
 
+                Section("Privacy mask") {
+                    NavigationLink(destination: MaskedFieldView(model: model)) {
+                        RowText(
+                            title: "Masked field",
+                            detail: "A text field covered in pictures and recordings, beside one that is not."
+                        )
+                    }
+                    .accessibilityIdentifier("sample.mask.masked-field")
+                    NavigationLink(destination: PrivateScreenView(model: model)) {
+                        RowText(
+                            title: "Private screen",
+                            detail: "A screen kept out of every picture: a recording goes blank here and resumes after you leave."
+                        )
+                    }
+                    .accessibilityIdentifier("sample.mask.private-screen")
+                }
+
                 Section("Deep links") {
                     RowText(
                         title: model.lastLinkHost.map { "Last link arrived on \($0)" } ?? "No link yet",
