@@ -39,7 +39,7 @@ struct MaskedFieldView: View {
             }
         }
         .navigationTitle("Masked field")
-        .onAppear { model.screenAppeared("Masked field") }
+        .pharenScreen("Masked field")
     }
 }
 
@@ -65,6 +65,6 @@ struct PrivateScreenView: View {
         // sender's to send.
         .pharenPrivacyMask()
         .navigationTitle("Private screen")
-        .onAppear { model.screenAppeared("Private screen") }
+        .pharenScreen("Private screen")
     }
 }

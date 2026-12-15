@@ -52,10 +52,6 @@ final class SampleModel: ObservableObject {
         Pharen.shared?.diagnostics.carries(part)
     }
 
-    func screenAppeared(_ name: String) {
-        Pharen.shared?.screen(name)
-    }
-
     func trackTap() {
         Pharen.shared?.track("sample.run_tapped", properties: ["row": "track"])
         note("track(\"sample.run_tapped\")", needs: .behavioral)
@@ -181,9 +177,10 @@ final class SampleModel: ObservableObject {
         }
         if isGranted { consent.grant(purpose) } else { consent.revoke(purpose) }
         granted = consent.granted
-        // Health is reserved: the grant is real, nothing is sent under it, and its one effect
-        // is the pictures default — so the status line shows that instead of implying a flow.
-        let effect = purpose == .health ? "; reserved — pictures: \(picturesLine)" : ""
+        // Health and location are reserved: the grant is real, nothing is sent under either, and
+        // the pictures default is the effect a person can see here — so the status line shows that
+        // instead of implying a flow.
+        let effect = [.health, .location].contains(purpose) ? "; reserved — pictures: \(picturesLine)" : ""
         note("consent.\(isGranted ? "grant" : "revoke")(.\(purpose.rawValue)) — immediate\(effect)")
     }
 
@@ -197,6 +194,7 @@ final class SampleModel: ObservableObject {
         case nil: return "SDK off"
         case .available: return "On — the frame at the trigger, plus any the person picks"
         case .offByDefaultForHealth: return "Off by default — health is granted"
+        case .offByDefaultForLocation: return "Off by default — location is granted"
         case .offBySetting: return "Off — a setting, the kill switch, or report withholding"
         case .offByRuntimeSetting: return "Off — the switch below"
         case .offByConsent: return "Off — pictures may not leave under the content purpose"

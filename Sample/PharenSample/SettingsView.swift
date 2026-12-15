@@ -38,13 +38,14 @@ struct SettingsView: View {
                 consentToggle(.behavioral, "Behavioral", "Sessions, screen views, tracked events.")
                 consentToggle(.content, "Content", "What a person submits: feedback and its pictures and recordings.")
                 consentToggle(.identity, "Identity", "Connecting activity to a customer id.")
-                // The one purpose an app cannot grant at launch — only a switch like this one, the
-                // person's own act. Reserved in this version: nothing is sent under it.
-                consentToggle(.health, "Health", "Special-category. Reserved in this version — nothing is sent under it. Runtime-only. Granting it turns report pictures off by default (below).")
+                // The two purposes an app cannot grant at launch — only a switch like this one, the
+                // person's own act. Reserved in this version: nothing is sent under either.
+                consentToggle(.health, "Health", "Special-category. Reserved in this version — nothing is sent under it. Runtime-only. Granting it turns report pictures off by default and keeps the log and steps out of a report (below).")
+                consentToggle(.location, "Location", "Precise location. Reserved in this version — nothing is sent under it. Runtime-only. Granting it has the same effects as health (below).")
             } header: {
                 Text("Consent")
             } footer: {
-                Text("Every event carries the purposes granted when it was made. An event whose purpose is not granted is dropped on the device — never stored, never sent. A change here takes effect immediately. Health is the one purpose that cannot be granted at launch: it is left out of Info.plist on purpose and granted here, explicitly, on its own.")
+                Text("Every event carries the purposes granted when it was made. An event whose purpose is not granted is dropped on the device — never stored, never sent. A change here takes effect immediately. Health and location are the purposes that cannot be granted at launch: they are left out of Info.plist on purpose and granted here, explicitly, each on its own.")
             }
 
             // What a report would carry, live — the pictures default is the one thing consent
@@ -65,7 +66,7 @@ struct SettingsView: View {
             } header: {
                 Text("What a report carries")
             } footer: {
-                Text("Live from diagnostics.carries(_:) and attachmentAvailability. Health granted ⇒ pictures start off; mask, then turn them on (start block or remote config). See Guides/Field-Diagnostics.md.")
+                Text("Live from diagnostics.carries(_:) and attachmentAvailability. Health or location granted ⇒ pictures start off, and no log or steps are kept; mask, then turn them on (start block or remote config). See Guides/Field-Diagnostics.md.")
             }
 
             Section {
@@ -89,7 +90,7 @@ struct SettingsView: View {
         }
         .tint(Brand.accent)
         .navigationTitle("Settings")
-        .onAppear { model.screenAppeared("Settings") }
+        .pharenScreen("Settings")
     }
 
     private func consentToggle(_ purpose: PharenConsentPurpose, _ title: String, _ detail: String) -> some View {

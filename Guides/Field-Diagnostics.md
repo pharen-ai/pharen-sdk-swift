@@ -31,26 +31,150 @@ diagnostics.setAttachmentsEnabled(false)             // pictures off on this ins
 ```
 
 Capture is on by default (`PharenDiagnosticsSettings()`: network and crash traces, up to 5
-pictures of 800 KB each) — **but the SDK does not hook `URLSession`**. The network trace holds
-only what your app routes to it: hand each session's metrics to `recordNetwork(metrics:)`
-from your own task delegate, or give the session `PharenURLSessionDelegate(diagnostics:)`.
-Without either, a report's network trace is empty. The compiled settings are `config.diagnostics` in the start block,
-nested by part: `enabled`; `network` (`enabled`, `maxEntries`, `maxAgeSeconds`, `maxTraceBytes`);
-`crashTrace` (`enabled`, `maxEntries`, `maxAgeSeconds`); `attachments` (`enabled`, `maxCount`,
-`maxBytes`, `maxLongestEdgePixels`, `minQuality`, `fallbackLongestEdgePixels`); `upload`
-(`cellularMaxBytes`, `escalateAfterHours`); and one ceiling beside
+pictures of 800 KB each) — **but by default the SDK observes only the sessions your app routes to
+it**. Route a session by handing its metrics to `recordNetwork(metrics:)` from your own task
+delegate, or by giving it `PharenURLSessionDelegate(diagnostics:)`. With
+`config.diagnostics.network.automatic.enabled = true`, the SDK also observes your app's in-process
+sessions on its own — `URLSession.shared` and sessions built from `.default` or `.ephemeral` —
+and both ways of routing still work. A request to a route listed for
+[request details](#request-details-headers-and-bodies-for-the-routes-you-name) is observed whether
+or not automatic observation is on. Neither automatic observation nor a listed route reaches a
+background session, a stream or WebSocket task, or a request to anything but http or https; those
+reach the trace only when your app routes them. Without any of these, a report's network trace
+holds only the SDK's own requests, labeled. The compiled settings are `config.diagnostics` in the start block,
+nested by part: `enabled`; `network` (`enabled`, `maxEntries`, `maxAgeSeconds`, `maxTraceBytes`,
+`automatic`, `detail`); `crashTrace` (`enabled`, `maxEntries`, `maxAgeSeconds`); `attachments`
+(`enabled`, `maxCount`, `maxBytes`, `maxLongestEdgePixels`, `minQuality`,
+`fallbackLongestEdgePixels`); `deviceProfile` (`enabled`); `logs` (`enabled`, `systemLog`); `steps`
+(`enabled`, `onScreenText`); `upload` (`cellularMaxBytes`, `escalateAfterHours`); and one ceiling beside
 the parts, `maxBundleBytes` for the whole submission. The parts are spelled the way remote config's `diagnostics` section is, so the line
-you write reads as the document an organization serves — `enabled`, `network.enabled`,
-`network.maxEntries` / `max_entries`, `network.maxAgeSeconds` / `max_age_seconds`,
-`upload.cellularMaxBytes` / `cellular_max_bytes`, `upload.escalateAfterHours` / `escalate_after_hours`,
-`crashTrace.enabled` / `crash_trace.enabled`, `attachments.enabled`, `attachments.maxCount` /
-`max_count`; everything else is compiled only. A served field overrides its compiled one,
-field by field — except two that only narrow: a served `attachments.max_count` does not raise the
-compiled count, and a compiled `attachments.enabled = false` is not turned on by a served value.
+you write reads as the document an organization serves. The served section reads `enabled`;
+`network.enabled`, `network.maxEntries` / `max_entries`, `network.maxAgeSeconds` / `max_age_seconds`,
+`network.automatic.enabled`, `network.detail.enabled`, and `network.detail.everything.enabled` for a
+host route that keeps everything; `crashTrace.enabled` / `crash_trace.enabled`;
+`attachments.enabled` and `attachments.maxCount` / `max_count`; `deviceProfile.enabled` /
+`device_profile.enabled`; `logs.enabled` and `logs.systemLog.enabled` / `system_log.enabled`;
+`steps.enabled` and `steps.onScreenText.enabled` / `on_screen_text.enabled`; and
+`upload.cellularMaxBytes` / `cellular_max_bytes` and `upload.escalateAfterHours` /
+`escalate_after_hours`, with `upload.override`, served only, which changes how bundles upload until
+its `until` time. Everything else is compiled only. A served switch narrows what your build
+compiled: a served `false` turns its part off, and a served `true` does not turn on a part your
+build turned off. `attachments.enabled` and `deviceProfile.enabled` can be left `nil`, and then the
+served value decides either way. The network window's `max_entries` and `max_age_seconds` take the
+served value, held to the window's bounds, and the `upload` thresholds take it field by field.
 The picture count and size and the bundle sizes are the platform's ceilings, and a served
 picture count may lower the compiled one, not raise it. A value written in code past a bound
 is held to it and logged as a warning, naming the field. Uploads follow `PharenUploadPolicy` — by default a
 bundle under 2 MiB goes on any connection, and a larger one waits for an unmetered path, up to 24 hours.
+
+## Request details: headers and bodies for the routes you name
+
+The network trace is metadata: host, path pattern, method, status, sizes and timing. For a
+request that went wrong, a report can also carry what was sent and received, for the routes your
+build lists and no others. Listing a route turns it on, unless your build sets
+`detail.enabled = false`, and where the person granted `health` or `location` it stays off unless
+your build sets `detail.enabled = true` (below). Nothing is kept by default:
+
+```swift
+config.diagnostics.network.detail = PharenNetworkDetailSettings(
+    routes: [
+        .host("api.myapp.example", excluding: ["/v1/auth"]),
+        .path("api.myapp.example", "/v1/orders/{id}", requestBody: true, headers: ["X-Request-Id"]),
+    ],
+    redaction: { entry in
+        var entry = entry
+        entry.responseBody = entry.responseBody.map { $0.replacingOccurrences(of: "internal", with: "") }
+        return entry
+    }
+)
+```
+
+- **Which requests.** A route names its host exactly, as a name or an IPv6 address; a port, a
+  scheme, credentials or a trailing dot refuses the route. A request is read from the whole URL it
+  ended at, resolved against the base URL it was made relative to, and a request that ended on a
+  port other than its scheme's default matches no route:
+  - `.host(_:excluding:)` matches every path on the host except the path prefixes you exclude.
+    `/v1/auth` leaves out `/v1/auth` and every path below it, and not `/v1/authors`.
+  - `.path(_:_:)` matches one path pattern against the request's whole path, case aside. `{id}`
+    stands for any one segment; every other segment,
+    an identifier included, stands only for itself, so `/api/2/orders` matches `/api/2/orders`
+    alone. A segment in braces other than `{id}` refuses the route.
+  - An excluded path matches case aside, and an identifier in it stands for any identifier.
+  - Paths are matched as the request's URL spells them, never decoded or resolved. A request whose
+    URL holds a percent-escape, a `;`, a `//`, a `.` or `..` segment, a user name or password, or a
+    host ending in a dot keeps nothing on any route, and its trace entry says which. That includes
+    a path the URL escapes because it holds a space or a character that is not ASCII. A path
+    pattern or excluded path holding any of those, or a character a URL's path does not carry as
+    written (a `?`, a `#`, a space, one that is not ASCII), refuses the route.
+  - An excluded path is kept for no route, a `.path` route included, and holds on every port. A
+    `*` anywhere is refused, and the refusal is logged.
+  - An exclusion matches the path only. A request your server tells apart by its query, a header
+    or its body, such as one `/graphql` path serving every operation, is left out only by
+    excluding its whole path, or kept only by listing it with `.path` in place of a host route.
+- **What is kept.** By default, the response's body for a status of 400 or above or a request
+  that failed. A `.path` route can add the request's body (`requestBody`) and successful requests
+  (`successfulRequests`). Headers are `Content-Type`, `Content-Length` and the names a route
+  lists. At most `maxBodyBytes` of each body is kept, 32 KiB at most, and a body that is not text
+  is not kept.
+- **Keeping everything on a host.** `.host(_:excluding:everything: true)` keeps every request on
+  the host that no exclusion and no path route claims: both bodies, successful requests and every
+  header except the two never kept, each still through the deny-list and your redaction. Only the
+  first host route listed for a host is used. A debug build logs it when the SDK starts, and the
+  build's configuration snapshot reports it. A served withdrawal narrows what is kept from then on;
+  what was already kept waits out its time and is still shown on the form, where turning request
+  details off drops it.
+- **A redirected request** keeps nothing when any URL it was sent to, the first or a redirect, is
+  a path you excluded. Otherwise it is kept under the URL it ended at: its response only when a
+  listed route matches that URL, and nothing of the request your app sent, headers or body, since
+  that went to another URL. The report marks it as redirected.
+- **A refused route.** A route that cannot be read is refused and logged, by its place in the
+  list. A host route refused for any reason refuses every other route on its host too, since what
+  it meant to exclude cannot be read, and when its own host cannot be read (a `*`, a port, a
+  scheme, credentials, a trailing dot, an empty host or label, or any character a host name does
+  not carry) it refuses every route. Every later change to the same settings value's routes is
+  refused the same way, a whole new list included; a new settings value starts without it.
+- **Under `health` or `location`.** Where the person has granted either, request details start
+  off, as pictures do (below), keeping everything included. Set `detail.enabled = true` to keep
+  them under those grants too; the person still reads them on the form and can remove them.
+  `false` keeps nothing, and a served value does not turn them on.
+- **What is never kept.** `Authorization` and `Proxy-Authorization`, even if a route or your
+  redaction names them. A value whose header name, JSON key or form field names a credential
+  (`token`, `password`, `secret`, `api_key`, `access_key`, `private_key`, `cookie`, `session_id`
+  and the like) is replaced with `[redacted]` before your redaction runs, in a JSON body too long or
+  too broken to parse as well. Your redaction runs last, and can change headers and
+  bodies or return `nil` to keep nothing of the request.
+- **Where it waits.** In memory only, for at most 48 hours and 2 MB, apart from what a crash
+  reads. It is dropped when the person withdraws `content` consent, when request details are
+  turned off, and when the identity is reset. A crash never carries it.
+- **What the person sees.** The report form lists **Request details** under Diagnostics. The
+  person can open it to read every request, its headers and its bodies as they would be sent, and
+  remove it from the report. It rides only inside a report the person sent, under `content`
+  consent.
+- **How it is read.** The SDK observes a request to a listed route whether or not automatic
+  observation is on, and never loads a request itself. It reads what the platform hands an
+  observer:
+  - The data a session delivers to its delegate.
+  - The body a completion handler is handed, read after your handler has run.
+  - The body your app set on the request.
+
+  While a request runs, its task's `delegate` reads as the SDK's observer, and every delegate
+  call still reaches your task's or session's delegate, once and unchanged. A body the SDK cannot
+  see is marked in the report with why:
+  - a request body sent from a stream or given to an upload task;
+  - a response written to a file;
+  - a response delivered to an `async` call;
+  - a request that was redirected.
+
+  Background sessions, stream and WebSocket tasks are never observed.
+- **Which requests the trace marks.** While request details are on, a trace entry for a request
+  whose route is not listed, whose path you excluded, that ended on a port other than its
+  scheme's default, or that was sent to a URL that is not plain, says its contents were not kept
+  and why.
+- **Served configuration** can turn request details off (`network.detail.enabled`) and a host
+  route's `everything` off (`network.detail.everything.enabled`), never on, and changes nothing
+  else about the routes.
+
+Cover both in your privacy notice: a response body can hold whatever your server sends.
 
 Mark what must stay out of a captured frame: `.pharenPrivacyMask()` on a SwiftUI view, or
 `view.pharenPrivacyMask = .blockCapture` on a `UIView`. While a marked view is on screen, no
@@ -93,7 +217,7 @@ Recording pauses while the app is interrupted, by Control Center or a system
 alert for example, and stops, keeping the clip, if the person leaves the app.
 People can play or remove a clip before sending their report.
 
-## Pictures: the `health` purpose, the block, and the switch
+## Pictures: the `health` and `location` purposes, the block, and the switch
 
 Every part of a bundle has a purpose, resolved with
 `PharenBundlePartKind.consentPurpose(trigger:)`: network traces and breadcrumbs use
@@ -101,9 +225,9 @@ Every part of a bundle has a purpose, resolved with
 for feedback, `telemetry` for crashes. The SDK supplies no app-context bag and
 has no public setter for one. A part whose purpose is not granted is left out before its
 producer is read. Pictures are the one part whose default is derived
-from consent: **where the person has granted `health`, they start off**, because a frame from
-an app that asks for that consent is likelier to show someone other than the sender. A health
-app masks first, then turns pictures on where a reviewer sees it:
+from consent: **where the person has granted `health` or `location`, they start off**, because a
+frame from an app that asks for that consent is likelier to show someone other than the sender, or
+where they are. Such an app masks first, then turns pictures on where a reviewer sees it:
 
 ```swift
 Pharen.start(granting: [.telemetry, .behavioral]) { config in
@@ -131,6 +255,7 @@ case .offBySetting:           hideAttachButton()   // attachments.enabled false 
 case .offByConsent:           hideAttachButton()   // pictures may not leave under content — no picture
 case .offByRuntimeSetting:    hideAttachButton()   // setAttachmentsEnabled(false) on this install
 case .offByDefaultForHealth:  hideAttachButton()   // health granted, no choice made — mask, then turn on
+case .offByDefaultForLocation: hideAttachButton()  // location granted, no choice made — mask, then turn on
 case nil:                     hideAttachButton()   // the SDK is off
 @unknown default:             hideAttachButton()   // a reason a later SDK adds: offer nothing it cannot name
 }

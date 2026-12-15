@@ -1,5 +1,76 @@
 # Changelog
 
+## 2.4.0 — 2026-12-15
+
+- **Request details in reports.** For the hosts and paths your build lists in
+  `diagnostics.network.detail.routes`, a report can carry a failed request's headers and bodies,
+  which the person can read on the report form and remove before sending. Nothing is kept by
+  default, and while the person has granted `health` or `location` request details stay off unless
+  your build sets `detail.enabled = true`. `Authorization` is not kept, values under common
+  credential names or that look like a credential are replaced, and your own redaction runs last.
+  The SDK observes requests to the listed routes on its own, without loading them again. See
+  [Field diagnostics](Guides/Field-Diagnostics.md).
+- **Automatic network observation.** With `diagnostics.network.automatic.enabled` on, the network
+  trace records the requests your app's in-process sessions make, without routing each session to
+  the SDK. While the SDK observes a request, its task's `delegate` reads as the SDK's observer, and
+  every delegate call still reaches your delegate. See
+  [Field diagnostics](Guides/Field-Diagnostics.md).
+- **Picker options.** Your feedback policy can choose which kinds of report the picker offers, and
+  can hide its Developer row; with one kind left and no Developer row, the sheet opens that kind's
+  form directly. To keep a kind or the Developer row hidden from the first launch, leave the kind
+  out of `config.feedback.categories` or set `config.feedback.developerPanel.enabled = false`; the
+  policy can narrow either but does not add back what your build left out. See
+  [Feedback](Guides/Feedback.md).
+- **SwiftUI in steps.** Steps now record taps in SwiftUI, and SwiftUI screens your app does not
+  name. Name a view with `pharenStepName(_:)` and a screen with `pharenScreen(_:)` so their steps
+  carry those names; a tap on a view your app does not name records only that the person tapped,
+  and on which screen. See [Feedback](Guides/Feedback.md).
+- **`location` consent purpose.** Grant `location` while your app collects or shows a person's
+  location. Like `health`, it is a runtime opt-in only, and while it is granted a report carries
+  neither your app's log nor the steps, and pictures start off. See [Privacy](Guides/Privacy.md).
+- **Product settings in `sdk.config_applied`.** When the configuration your app receives includes
+  settings shared across its product, `sdk.config_applied` carries `product_config_version` and
+  `product_id`, and a change to those settings is reported as a newly applied configuration.
+- **Extensions, widgets and App Clips.** Envelopes now say what kind of binary sent them, as
+  `build.binary_kind`, so a widget, another app extension or an App Clip that runs the SDK under
+  its own bundle identifier can be told apart from your app. See [Delivery](Guides/Delivery.md).
+- **Compiled diagnostics switches hold.** A build that sets `diagnostics.enabled` or
+  `diagnostics.crashTrace.enabled` to `false` keeps that part off: a served `true` no longer turns
+  bundles or crash traces on, as with the network trace and attachments. Quick Help on
+  `PharenDiagnosticsSettings` names the settings a served configuration can change, and which only
+  narrow. See [Configuration](Guides/Configuration.md#turn-each-part-on-or-off).
+- **API changes.** `PharenBundlePartKind` gains `networkDetail`, `PharenConsentPurpose` gains
+  `location`, and `PharenAttachmentAvailability` gains `offByDefaultForLocation`, so a switch over
+  any of them meets a new case.
+- **Fixes.**
+  - A screen's title in steps is taken back when a view masked in SwiftUI appears after the screen
+    did, or when your app marks the screen's own view after it appears, and a SwiftUI screen's
+    title is withheld when your app marks with `pharenPrivacyMask` the view of a view controller
+    the screen embeds.
+  - Key presses and suggestions on the on-screen keyboard, and taps on what your app shows with
+    the keyboard, such as an input accessory view, are no longer recorded as taps in steps.
+  - `consent.denied_drop` is no longer reported for a purpose withdrawn through `revoke(_:)` or
+    `setConsent(granted:)` on this release or later; a purpose your app has not granted is still
+    reported.
+  - A path segment that holds a `;` parameter, such as `cart;jsessionid=…`, is recorded in the
+    network trace as `{id}`.
+  - Under an evaluation key, a report's diagnostics wait on the device once your evaluation stops
+    collecting that kind of report.
+  - A log line that holds a headers dictionary, such as one written with
+    `"\(response.allHeaderFields)"`, now has a `Set-Cookie` or other credential value replaced
+    with `[redacted]`.
+  - A handled error's message from `recordError` now has values that look like a credential, a
+    card number or an email address replaced, as log lines do, and a very long message is cut
+    short.
+  - `sessions_since_failure` and `failed_before` on `session.start` no longer count a crash or a
+    foreground death whose report the person's consent kept from being sent; the rating prompt
+    still counts every one. An install that had already failed before updating sends neither
+    until its next reported failure.
+  - A hang reported after your app updates no longer marks frames in the earlier build of your
+    app's own code as not yours, where your app still ships that code under the same name; those
+    frames carry no in-app mark. Frames in a Swift runtime library your app bundles are now marked
+    as not yours, as other system libraries are.
+
 ## 2.3.0 — 2026-12-11
 
 - **Banners and sheets for app notices.** Notices can appear as a banner or a sheet as well as a

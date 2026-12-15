@@ -139,7 +139,7 @@ struct HomeView: View {
             } message: {
                 Text("The app exits now. Relaunch it: the crash report is delivered on the next start.")
             }
-            .onAppear { model.screenAppeared("Home") }
+            .pharenScreen("Home")
         }
         .navigationViewStyle(.stack)
         // Universal links reach a SwiftUI scene by two different paths depending on the iOS
@@ -205,6 +205,9 @@ struct ActionRow: View {
         .accessibilityLabel(title)
         .accessibilityHint(detail)
         .accessibilityIdentifier(accessibilityIdentifier)
+        // The name a tap on this row records in the steps a report carries: the identifier the
+        // row already has, so a step and a UI test name the row the same way.
+        .pharenStepName(accessibilityIdentifier)
     }
 }
 

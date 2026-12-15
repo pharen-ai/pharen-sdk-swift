@@ -10,7 +10,7 @@ Info.plist:
 | Key | Required | Value |
 |---|---|---|
 | `PharenIngestKey` | yes | The ingest key (`YOUR-INGEST-KEY`), one per app and environment — see [Keys](https://www.pharen.ai/docs/api-keys). Public by design — commit it. **Empty or missing ⇒ the SDK stays fully off**: `start` returns `nil` and installs nothing. That is the recommended way to disable Pharen in local or unconfigured builds. A development build says so in one warning line; any other build stays silent. |
-| `PharenConsentGrantedAtBuild` | no | Array of purpose strings granted at launch (`telemetry`, `behavioral`, `identity`, `content`). `health` listed here is dropped at start, logged and reported: special-category consent is a runtime opt-in, not a build-time grant. A value passed to `Pharen.start(granting:)` **replaces** this array — pick one form. |
+| `PharenConsentGrantedAtBuild` | no | Array of purpose strings granted at launch (`telemetry`, `behavioral`, `identity`, `content`). `health` or `location` listed here is dropped at start, logged and reported: each is a runtime opt-in, not a build-time grant. A value passed to `Pharen.start(granting:)` **replaces** this array — pick one form. |
 | `PharenIngestBaseURL` | no | For an ingest you run locally while developing: read only in a development build (a simulator build, or one signed for development). A release build ignores it, logs that it did, and sends to the SDK's own host. Must be `https`, or `http` to a loopback host only; anything else turns the SDK off rather than downgrade transport security. |
 | `PharenLinkDomains` | no | Array of extra universal-link domains the deep-links module accepts inbound (`["myapp.example"]`), beyond the hosts the platform serves for your app. `pharen.link` is accepted until the platform has named your hosts, so a first launch still opens its links. Each entry still needs its `applinks:` associated-domain entitlement. |
 | `PharenFeedbackContact` | no | `optional` (the default), `required` or `hidden` — whether the report form asks the person for a way to reach them; see [The reporter's address](Feedback.md#the-reporters-address). |
@@ -55,10 +55,12 @@ Pharen.start(granting: [.telemetry, .behavioral]) { config in
 ```
 
 The block does not set the key, the release identity or the app: they come from Info.plist,
-the bundle and the ingest key. `health` cannot be granted at start by any form — a value
-written into `consentGrantedAtBuild`, on the granting line, in a plist or in the block, is
-dropped at start, logged as a warning and reported as `config.health_at_build` (an
-`sdk.error`, which rides the `telemetry` purpose).
+the bundle and the ingest key. `health` and `location` cannot be granted at start by any form —
+a value written into `consentGrantedAtBuild`, on the granting line, in a plist or in the block, is
+dropped at start, logged as a warning and reported as `config.health_at_build` or
+`config.location_at_build` (an `sdk.error`, which rides the `telemetry` purpose). A
+`feedback.categories` naming none of the picker's three kinds is refused the same way, reported as
+`config.feedback_categories_refused`, and all three apply.
 
 ## Configuring in code
 
@@ -97,9 +99,10 @@ Every field, with its default. The Info.plist forms set `ingestKey`,
 `consentGrantedAtBuild`, `linkDomains` and `feedback.contact.mode`; everything else is
 code-only. Where the SDK sends is not a field: every release build sends to the SDK's own host
 over HTTPS, and a request or redirect to plain HTTP anywhere but the device itself is refused. A field remote config can also serve is spelled the way the served document spells
-it — `shake.enabled`, `feedback.contact.mode`, `ratings`, the parts of `diagnostics` — so a
-knob reads the same in this block, in a served document and in the build's config report; a
-number that would be ambiguous carries its unit in its name.
+it, in Swift's casing — `shake.enabled`, `feedback.contact.mode`, `feedback.categories`,
+`feedback.developerPanel.enabled` (served as `feedback.developer_panel.enabled`), `ratings`, the
+parts of `diagnostics` — so a knob reads the same in this block, in a served document and in the
+build's config report; a number that would be ambiguous carries its unit in its name.
 `appVersion` and `appBuild` are read from the bundle on every path, and the app is derived by
 the server from the ingest key — the configuration has no field for it.
 
@@ -115,8 +118,8 @@ the server from the ingest key — the configuration has no field for it.
 | `linkDomains` | `[]` | Extra inbound universal-link domains, beyond the hosts the platform serves for your app. |
 | `ratings` | `PharenRatingSettings()` | Compiled rating thresholds, inherited by the `ratings` policy you write in the console. No compiled switch: no prompt is presented from compiled rules alone (see [Ratings](Ratings.md)). Every part of the block is written the same way as `shake` and `diagnostics`. |
 | `shake` | `.default` | `shake.enabled` (`true`): present the feedback sheet on a device shake. |
-| `diagnostics` | `.default` | What a report or crash may carry, how much, and how it is delivered — nested by part (`network`, `crashTrace`, `attachments`, `upload`) and spelled the way remote config's `diagnostics` section is. `attachments.enabled` is `nil` by default (let consent decide); the count and size ceilings are the platform's. See [Field diagnostics](Field-Diagnostics.md). Code-only. |
-| `feedback` | `.default` | `feedback.contact.mode` (`.optional`): does the report form ask the person for a way to reach them? `.optional` asks and takes a blank, `.required` will not send without one, `.hidden` does not ask and collects nothing. **Taking the default means your app collects an email address** — answer App Privacy with it (the SDK's manifest declares it), or set `feedback.contact.mode` to `.hidden`. Also settable as the `PharenFeedbackContact` Info.plist key. |
+| `diagnostics` | `.default` | What a report or crash may carry, how much, and how it is delivered — nested by part (`network`, with `network.automatic` and `network.detail`, `crashTrace`, `attachments`, `upload`) and spelled the way remote config's `diagnostics` section is. `attachments.enabled` is `nil` by default (let consent decide); the count and size ceilings are the platform's. See [Field diagnostics](Field-Diagnostics.md). Code-only. |
+| `feedback` | `.default` | `feedback.contact.mode` (`.optional`): does the report form ask the person for a way to reach them? `.optional` asks and takes a blank, `.required` will not send without one, `.hidden` does not ask and collects nothing. **Taking the default means your app collects an email address** — answer App Privacy with it (the SDK's manifest declares it), or set `feedback.contact.mode` to `.hidden`. Also settable as the `PharenFeedbackContact` Info.plist key. `feedback.categories` (all three): the kinds of report the picker can offer; a policy can narrow them and never add one back. `feedback.developerPanel.enabled` (`true`): the report picker's Developer row, shown only on debug, ad hoc and in-house builds; set it `false` to keep it hidden from the first launch. |
 | `identity` | `.default` | `identity.persistence` (`.acrossLaunches`): the user id passed to `identify` is kept on the device, outside the device backup, so later launches send as that person until `reset()`, a withdrawal of `identity`, or `identify` with a different id. `.processOnly` keeps it for the life of the process and deletes one an earlier configuration kept — for an app that signs in on every launch. Code-only. |
 | `uiLocale` | `nil` | Pin the SDK's own end-user surfaces to one language (a BCP-47 tag). `nil` follows the reader's own language preference. |
 | `storageAppGroupIdentifier` | `nil` | An app-group container to include in the storage footprint. Entitlements cannot be read back at runtime, so a group container is measured only when named here. |
@@ -126,9 +129,7 @@ the server from the ingest key — the configuration has no field for it.
 ## Turn each part on or off
 
 Every switch has a default. A part your build switches off stays off: a served configuration
-cannot turn it on. Two switches are exceptions, `diagnostics.enabled` and
-`diagnostics.crashTrace.enabled`, where a served value replaces yours. Consent is separate from
-all of this: no switch grants a purpose.
+cannot turn it on. Consent is separate from all of this: no switch grants a purpose.
 
 The table gives the line that turns each part off, what stops, and whether a served configuration
 can change the answer. **Compiled only** means no served document reaches it. **Narrows only**
@@ -139,10 +140,12 @@ means a served value can turn the part off but never on.
 | The whole SDK, in a build | Leave `PharenIngestKey` empty or missing | On when a key is present | The Info.plist start forms return `nil` and install nothing | Compiled only |
 | The whole SDK, as a stop | `config.sdkKillSwitch = true` | `false` | Captures nothing, and sends nothing but its configuration fetch; [app notices](App-Notices.md) you publish are still shown, and what was queued stays on the device | The platform can also stop the SDK remotely; a compiled `true` stays stopped |
 | Crash and error handlers | `config.crashReporting.enabled = false` | `true` | The handlers are not installed, and a pending report is not uploaded | Compiled only: the handlers install before any document is fetched |
-| Diagnostic bundles | `config.diagnostics.enabled = false` | `true` | A report or crash carries no bundle | A served `diagnostics.enabled` replaces the compiled value, so your `false` does not hold |
+| Diagnostic bundles | `config.diagnostics.enabled = false` | `true` | A report or crash carries no bundle | Narrows only: a served `true` does not turn on a compiled `false` |
 | Network trace | `config.diagnostics.network.enabled = false` | `true` | The recent-request window is not captured or carried | Narrows only: a compiled `false` is never turned on |
-| Crash trace | `config.diagnostics.crashTrace.enabled = false` | `true` | A crash report carries no network tail; the handlers stay installed | A served `diagnostics.crash_trace.enabled` replaces the compiled value |
-| Attachments (pictures) | `config.diagnostics.attachments.enabled = false` | `nil`: consent decides, and an install that has granted `health` starts with pictures off | No picture is offered or sent with a report | A compiled `false` stays off: a served `true` never turns it on. Left `nil`, a served value turns it on or off; left `true`, a served `false` turns it off. A served `max_count` of `0` also turns it off, and a served count never raises the compiled one |
+| Automatic network observation | Leave `config.diagnostics.network.automatic.enabled` at `false` | `false` | The SDK observes no session your app does not route to it, apart from requests to the routes request details list. Read only while `network.enabled` is on too | Narrows only |
+| Request details in a report | Leave `config.diagnostics.network.detail.routes` empty, or set `config.diagnostics.network.detail.enabled = false` | empty, and `nil`: on for the routes listed, off where the person granted `health` or `location` | No headers or bodies are kept or offered in a report. Read only while `network.enabled` is on | Narrows only (`network.detail.enabled`, and `network.detail.everything.enabled` for a host route keeping everything); the routes are compiled only |
+| Crash trace | `config.diagnostics.crashTrace.enabled = false` | `true` | A crash report carries no network tail; the handlers stay installed | Narrows only: a served `true` does not turn on a compiled `false` |
+| Attachments (pictures) | `config.diagnostics.attachments.enabled = false` | `nil`: consent decides, and an install that has granted `health` or `location` starts with pictures off | No picture is offered or sent with a report | A compiled `false` stays off: a served `true` never turns it on. Left `nil`, a served value turns it on or off; left `true`, a served `false` turns it off. A served `max_count` of `0` also turns it off, and a served count never raises the compiled one |
 | Attachments, on one install | `diagnostics.setAttachmentsEnabled(false)` | — | Pictures off for that install; the choice is saved on the device | Narrows only |
 | Screen recordings | Leave `config.diagnostics.attachments.screenRecording.enabled` at `false` | `false` | No recording or video from Photos is offered | Compiled only for turning it on; whatever turns pictures off also turns recordings off |
 | Device readings in a report | `config.diagnostics.deviceProfile.enabled = false` | `nil`: on unless the served configuration turns it off | A report carries no readings of how the device was doing | A compiled `false` stays off. Left `nil` or `true`, a served `false` turns it off |
@@ -155,6 +158,8 @@ means a served value can turn the part off but never on.
 | Each kind of data | Do not grant its [consent purpose](Privacy.md#consent), or withdraw it with `setConsent(granted:)` | None granted | Calls and events gated by that purpose are dropped | Compiled and runtime: your app decides |
 | Rating prompts | The `ratings` policy you write in the console | No prompt from compiled rules alone | — | Served only: `config.ratings` sets thresholds, not a switch |
 | Surveys (NPS and CSAT) | `enabled` in the `feedback.nps` and `feedback.csat` policy | No survey from compiled settings alone | The survey is not presented | Served only |
+| A kind on the report picker | Leave it out of `config.feedback.categories`, or out of `feedback.categories` in the policy | All three kinds | The picker does not offer it; with one kind left and no Developer row, the picker is skipped. Left out in code, it stays hidden from the first launch, before any served document arrives. At least one kind remains | Narrows only: the policy can leave out more kinds and never adds back one the build left out |
+| The picker's Developer row | `config.feedback.developerPanel.enabled = false`, or `feedback.developer_panel.enabled: false` in the policy | Shown on debug, ad-hoc and in-house builds | The row and the developer panel are not shown. Set in code, it holds from the first launch, before any served document arrives | Narrows only: a served `false` hides it at the next sheet, and a served `true` never shows it on a build that compiled it off, nor on a TestFlight or App Store build |
 | Console output | `config.logLevel = .off` (or `PharenLogLevel` = `off`) | `nil`: `info` in a development build, `warning` in any other | The SDK writes nothing to the console; set in code, from the end of the start block on | Compiled only |
 
 Read `Pharen.shared?.diagnostics.settings` for the diagnostics values in force once served

@@ -24,8 +24,8 @@ screen views (sessions & analytics); the report flow from a button and from two 
 (feedback); a contextual report, NPS, CSAT and rating question through their existing public
 calls, with the returned presentation or eligibility shown by the sample (the surveys and
 rating question need served policies before they can appear); consent switched at runtime —
-`health` runtime-only, and reserved — with a live
-readout of what a report would carry (grant `health` and the pictures row turns off) and a
+`health` and `location` runtime-only, and reserved — with a live
+readout of what a report would carry (grant either and the pictures row turns off) and a
 switch that turns pictures off on the install; screen recording on the report form, switched
 on in the start block, beside a field covered in pictures and recordings and a screen kept out
 of them (the privacy mask); `identify`; an inbound link's domain (deep links); and the privacy

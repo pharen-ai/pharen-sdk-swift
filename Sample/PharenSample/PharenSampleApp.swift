@@ -20,9 +20,12 @@ struct PharenSampleApp: App {
         // local build silent. The block that follows changes the parsed configuration before
         // the SDK starts: it lets a person record the app from the report form, or choose a
         // short video from Photos. It leaves pictures unset, so the settings screen still shows
-        // consent deciding the pictures default, and a recording follows that answer.
+        // consent deciding the pictures default, and a recording follows that answer. It also
+        // turns on steps: a report carries the screens opened and the rows tapped before it, by
+        // the names `pharenScreen` and `pharenStepName` give them, and never any text on screen.
         Pharen.start { config in
             config.diagnostics.attachments.screenRecording.enabled = true
+            config.diagnostics.steps.enabled = true
         }
     }
 

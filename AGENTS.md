@@ -83,22 +83,25 @@ your own singleton.
 Purposes: `telemetry` (crashes, errors, performance, storage footprint, the SDK's own
 `sdk.error` self-reports) · `behavioral` (sessions, screens, `track()`, deep-link opens, push
 receipts, rating and monetization events) · `identity` (`identify()` — its traits go to the identity
-store, not the stream) · `content` (user-submitted feedback) · `health` (special-category).
+store, not the stream) · `content` (user-submitted feedback) · `health` (special-category) ·
+`location` (precise location).
 
-`health` is reserved: no API writes the special-category store. It is a runtime
-opt-in only — rejected in the plist and in `start(granting:)` — so keep it out of any "grant all"
-action a banner offers: a runtime `setConsent(granted:)` stores exactly the set it is given. A grant
-changes one thing the SDK collects: diagnostic attachments default off. Once the app has masked its
-screens it turns them back on with `config.diagnostics.attachments.enabled = true` in the start
-block, or `diagnostics.attachments.enabled: true` in remote config, which does not widen a build that
-compiled `false` (the compiled settings nest by part and spell the way remote config does).
-`Pharen.shared?.diagnostics.attachmentAvailability` reads the live state, and
+`health` and `location` are reserved: no API writes the special-category store, and the SDK collects
+no location. Each is a runtime opt-in only — rejected in the plist and in `start(granting:)` — so
+keep both out of any "grant all" action a banner offers: a runtime `setConsent(granted:)` stores
+exactly the set it is given. A grant of either changes what the SDK collects: a report carries
+neither the app's log nor the steps while it stands, and diagnostic attachments default off. Once
+the app has masked its screens it turns them back on with
+`config.diagnostics.attachments.enabled = true` in the start block, or `diagnostics.attachments.enabled: true` in remote config, which does
+not widen a build that compiled `false` (the compiled settings nest by part and spell the way remote
+config does). `Pharen.shared?.diagnostics.attachmentAvailability` reads the live state, and
 `diagnostics.setAttachmentsEnabled(false)` turns pictures off on an install at runtime, persisted —
 it only narrows, so it is safe behind a settings switch.
 
 An event whose purpose is not granted is **dropped at the boundary** — no error reaches the
-caller, and the drop is counted in the SDK's own error reports under the key
-`consent.denied_drop` (see **SDK health** below) — that is the privacy design, not a bug. If events are missing, check consent before anything else:
+caller, and unless a runtime consent call withdrew that purpose (one made on an earlier SDK
+version counts where the SDK can still read it), the drop is counted in the SDK's own error reports under the key `consent.denied_drop` (see **SDK health**
+below) — that is the privacy design, not a bug. If events are missing, check consent before anything else:
 `Pharen.shared?.consent.granted`. Zero purposes granted ⇒ the SDK runs but nothing leaves the
 device. Runtime changes go through `Pharen.shared?.consent.setConsent(granted:)` (or `grant` /
 `revoke`) and persist across launches; the value passed at start is a first-run baseline, not
@@ -231,7 +234,9 @@ of an ordinary open in an app with scenes.
 
 The SDK reports its own failures as `sdk.error`, at most once per key and for a limited number of keys per launch. A missing key is not proof that nothing failed.
 The catalog's SDK error metric, grouped by `error_key`, is the health channel. `consent.denied_drop` there means the
-consent gate is discarding events (a mis-granted purpose, not lower traffic); `config.fetch_failed` means the remote-config credential
+consent gate is discarding events under a purpose the app has not granted (a mis-granted purpose, not lower
+traffic); a purpose withdrawn through `revoke` or `setConsent(granted:)` on this SDK version or later is
+not counted there; `config.fetch_failed` means the remote-config credential
 cannot be confirmed live; `transport.offline` is benign in moderation; `identity.trait_refused`
 means a trait bag the app passed broke the store's shape rule (`non_scalar=N`, `non_finite=N`,
 `unsupported=<types>`, `over_cap=N`, `over_bytes=N` — the rest of the bag went) and

@@ -62,8 +62,8 @@ targets:
         # key itself if you would rather not use a build setting.
         PharenIngestKey: $(PHAREN_INGEST_KEY)
         # The purposes granted at launch. The settings screen changes them at runtime. `health`
-        # is left out on purpose — the SDK drops it at start — because special-category consent
-        # is only ever the person's own act at runtime; the settings screen has the switch.
+        # and `location` are left out on purpose — the SDK drops them at start — because each is
+        # only ever the person's own act at runtime; the settings screen has the switches.
         PharenConsentGrantedAtBuild: [telemetry, behavioral, content]
         # Your universal-link domains, once the target carries their associated-domain
         # entitlements; the deep-link row counts a link only from a domain listed here.

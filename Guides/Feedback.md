@@ -131,6 +131,17 @@ policy can also serve the picker's title and each kind's label, title, prompt an
 served text in the person's language first, then the SDK's own string in it (your `Pharen.strings`
 override still replaces that), then the served default.
 
+**Picker options.** Your build and the policy each choose which kinds the picker offers, from the
+three, and it offers the kinds in both, in its own order; at least one always remains. With one
+kind left and no Developer row, the sheet skips the picker and opens that kind's form. The policy
+can also hide the Developer row (`feedback.developer_panel.enabled: false`), which hides the
+developer panel with it. The policy is read each time the sheet opens, so a change needs no
+release, but it reaches an install only once the install has fetched it. To keep a kind hidden
+from the first launch, leave it out in code (`config.feedback.categories = [.bug, .idea]`); the
+policy can narrow further, never add it back. To keep the Developer row hidden from the first
+launch, set it off in code: `config.feedback.developerPanel.enabled = false`. A form your app
+opens for a kind, with `presentFeedbackSheet(category:)` or `presentReport`, is not affected.
+
 ## Shake to send feedback (+ the dev build panel)
 
 By default, a device shake presents the SDK's reporting flow — in your app's voice, localized in
@@ -143,7 +154,9 @@ any of it appears, so the picture does not show the surface that asked for it). 
 travels with the report as its category.
 
 A picker a shake opened closes itself, silently, if nobody touches it; a touch anywhere on it, or
-choosing any option, cancels that. The form does not close by itself.
+choosing any option, cancels that. A form a shake opened because the picker had one kind to offer
+closes the same way, until it is touched or typed in. A form somebody chose does not close by
+itself.
 
 Prefer an explicit trigger, or no shake at all? Set `shake.enabled` to `false` and call
 `Pharen.shared?.presentFeedbackSheet()` from your own button or settings row; it works whether
@@ -194,43 +207,72 @@ orientation. The app's own performance readings (its memory and processor use) a
 not shown: they measure your app, not the person. The report carries every reading.
 
 Steps record screens and taps in UIKit: a screen by the name your app gives it with `Pharen.screen`
-or by its view controller's class, and a tap by the control's class and accessibility identifier.
-In SwiftUI, a screen is recorded when your app names it with `Pharen.screen`, and taps are not
-recorded. A SwiftUI screen your app does not name records no step, so the steps after it are shown
-on the screen before; name each SwiftUI screen with `Pharen.screen` so its steps land on it. The
-app's log and the steps do not open. Each row shows that it rides, how many lines or steps it holds
-and what it is for, and offers Remove. Both are written in your code's terms for your team, so the
-person sending the report does not read them: leave secrets, credentials, health data and other
-people's data out of `Pharen.log` (its subsystem and category names included), the names you give
-screens and your accessibility identifiers, and cover both in your privacy notice. Before a log
-line's message or a step is kept, the SDK replaces what looks like a credential (a password or
-token value, an authorization header, a JSON Web Token, a password in a URL), a card number or an
-email address with `[redacted]`. That catches common shapes, not every one, so it backs up what you
-leave out rather than standing in for it. A tap records the tapped control's accessibility
-identifier even with on-screen text off, so mark a keypad built from buttons, and any control whose
-identifier or label shows what was entered, with `pharenPrivacyMask`: a tap on a masked view, or
-inside its rectangle, is not recorded. While a view masked in SwiftUI shows, screens record no
-title, and taps in its window no label; keep what a mask covers out of navigation titles too, since
-a back button shows the title once the masked screen has gone. By default a marked view keeps the
-screen out of any picture
-while it shows; `.coverRegion` fills only its rectangle and keeps the rest. See [Field
-diagnostics](Field-Diagnostics.md). On-screen text in steps is your build's choice alone; the
-served configuration can turn it off, never on. Your team reads everything on the report, and, on a
-build that carries the developer panel, under the panel's **Diagnostics** section, which shows
-every part a report started now carries in full, with nothing to remove.
+or by its view controller's class, and a tap by the control's class and accessibility identifier. In
+SwiftUI, a screen is recorded by the name your app gives it with `pharenScreen(_:)` or
+`Pharen.screen`, or else by the class of the hosting controller that shows it, a generic name that
+says little, so name each SwiftUI screen: apply `pharenScreen(_:)` to the view each page shows,
+inside a navigation stack or tab view rather than around one. A screen named with `pharenScreen(_:)`
+is recorded under the name as it appears, carrying its title as any screen does, and again as a
+named view comes to it or takes a new name: a sign-in view giving way to home is a screen of its
+own. Give each
+screen one name, on the view the screen shows. A named view that leaves records nothing, so the
+steps stay on a named overlay, such as a sign-in view drawn over home, after it closes, until
+another screen is recorded; names nested in one screen are each recorded as they appear; and a
+named view that a lazy stack loads as it scrolls into view records a step then. A change that brings
+no named view and renames none, such as switching between named views by opacity or hiding or
+showing one, records no step. SwiftUI draws its controls
+without a class of their own, so a tap in SwiftUI is recorded by the name your app gives the tapped
+view with `pharenStepName(_:)`, and a tap on a view your app does not name records
+only that the person tapped, and on which screen. A tap on a view your app draws over a named one in the same screen,
+such as an overlay, is recorded with the name of the view beneath, unless the view on top is named
+and smaller. A tap on UIKit content inside SwiftUI, such as a switch, or on SwiftUI content inside a
+UIKit control or cell, is recorded as a tap in UIKit is; when that view has an accessibility
+identifier of its own, the smaller of it and the named view gives the step its name. The app's log
+and the steps do not open. Each row shows that it rides, how many lines or steps it holds and what
+it is for, and offers Remove. Both are written in your code's terms for your team, so the person
+sending the report does not read them: leave secrets, credentials, health data and other people's
+data out of `Pharen.log` (its subsystem and category names included), the names you give screens and
+views and your accessibility identifiers, and cover both in your privacy notice. Before a log line's
+message or a step is kept, the SDK replaces what looks like a credential (a password or token value,
+an authorization header, a JSON Web Token, a password in a URL), a card number or an email address
+with `[redacted]`. That catches common shapes, not every one, so it backs up what you leave out
+rather than standing in for it. A tap records the tapped control's accessibility identifier even
+with on-screen text off, so mark a keypad built from buttons, and any control whose identifier or
+label shows what was entered, with `pharenPrivacyMask`: a tap on a masked view, or inside its
+rectangle, is not recorded. Key presses on the on-screen keyboard, taps on its suggestions, and taps
+on what your app shows with the keyboard, such as an input accessory view, a custom input view or a
+keyboard toolbar, are not recorded; a keypad your app draws in its own view is the app's, and needs
+the mask. While a view masked in SwiftUI shows, screens record no title, and taps in its window no
+label. A mark on the own view of a view controller a SwiftUI screen embeds
+withholds that screen's title, as a mark on the screen's own view does, and so does a mark on the
+own view of a navigation, tab, split or page controller it embeds; the view controllers such a
+controller shows are not part of the SwiftUI screen. A view masked in SwiftUI that appears later, as
+content that loads does, takes the title back from the steps of every screen then showing, as
+marking a UIKit screen's own view after it appears takes back that screen's. So does a mark that
+comes later to a view controller a SwiftUI screen embeds, or a marked one the screen embeds later,
+once it appears, for that SwiftUI screen; a report started before then carries the title. Keep what
+a mask covers out of navigation titles too, since a back button shows the title once the masked
+screen has gone. By default a marked view keeps the screen out of any picture while it shows;
+`.coverRegion` fills only its rectangle and keeps the rest. See [Field
+diagnostics](Field-Diagnostics.md). On-screen text in steps is your build's choice
+alone; the served configuration can turn it off, never on. Your team reads everything on the report,
+and, on a build that carries the developer panel, under the panel's **Diagnostics** section, which
+shows every part a report started now carries in full, with nothing to remove.
 
-While the person has granted `health`, the SDK keeps neither the app's log nor the steps, whatever
-your build sets: what it held goes when the grant is made, and the platform's log is read only from
-when the grant is withdrawn. Neither part can be shown before Send, and a line or a screen name
-could carry the data that grant is for. The SDK cannot catch health data your app writes on an
-install that never granted `health`, so keep it out of both.
+While the person has granted `health` or `location`, the SDK keeps neither the app's log nor the
+steps, whatever your build sets: what it held goes when the grant is made, and the platform's log is
+read only from when the grant is withdrawn. Neither part can be shown before Send, and a line or a
+screen name could carry the data that grant is for. The SDK cannot catch health data or a location
+your app writes on an install that never granted the purpose, so keep both out of the log and the
+steps.
 
 On builds that are not the one customers get — debug builds, ad-hoc or development-signed
 installs, and in-house (enterprise) builds — the picker also carries a
 **Developer** row opening the dev build panel: build identity, install date, SDK and endpoint
 info, granted consent purposes, and an update check that offers an in-place install link when a
 newer build exists. The check runs only when the panel opens, and sends nothing about the
-device. Store and TestFlight installs do not show the Developer row.
+device. Store and TestFlight installs do not show the Developer row, and your build or a policy
+can hide it on the others (see **Picker options** above).
 
 On every such build but an in-house one, the panel's SDK section also shows the SDK version's
 stage — "1.2.0 · Deprecated", in words beside a symbol — its end-of-support and end-of-life

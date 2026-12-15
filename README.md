@@ -132,7 +132,8 @@ The Info.plist keys the SDK reads, the other start forms, and every `PharenConfi
 - **Consent is opt-in.** Every event belongs to a purpose — `telemetry`, `behavioral`,
   `identity` or `content` — and is dropped on the device unless your app has granted it.
   Withdrawing a purpose also drops what is already queued under it. `health` is reserved for
-  special-category data and is granted at runtime only, not at start.
+  special-category data and `location` for precise location; each is granted at runtime only, not
+  at start.
 - **Traits stay off the event stream.** The traits you pass to `identify()` go to a separate,
   restricted identity store, not into events or logs. Keeping personal data out of event
   properties is your app's job: the SDK refuses a few obvious keys (`email`, `phone`, `name`,
