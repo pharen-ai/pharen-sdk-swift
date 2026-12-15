@@ -40,7 +40,7 @@ struct SettingsView: View {
                 consentToggle(.identity, "Identity", "Connecting activity to a customer id.")
                 // The two purposes an app cannot grant at launch — only a switch like this one, the
                 // person's own act. Reserved in this version: nothing is sent under either.
-                consentToggle(.health, "Health", "Special-category. Reserved in this version — nothing is sent under it. Runtime-only. Granting it turns report pictures off by default and keeps the log and steps out of a report (below).")
+                consentToggle(.health, "Health", "Special-category. Reserved in this version — nothing is sent under it. Runtime-only. Granting it turns report screenshots off by default (the person's photos stay), keeps the log out of a report and strips on-screen text from steps (below).")
                 consentToggle(.location, "Location", "Precise location. Reserved in this version — nothing is sent under it. Runtime-only. Granting it has the same effects as health (below).")
             } header: {
                 Text("Consent")
@@ -66,7 +66,7 @@ struct SettingsView: View {
             } header: {
                 Text("What a report carries")
             } footer: {
-                Text("Live from diagnostics.carries(_:) and attachmentAvailability. Health or location granted ⇒ pictures start off, and no log or steps are kept; mask, then turn them on (start block or remote config). See Guides/Field-Diagnostics.md.")
+                Text("Live from diagnostics.carries(_:) and attachmentAvailability. Health or location granted ⇒ screenshots start off (the person's own photos stay), no log is kept, and steps carry no on-screen text; mask, then turn screenshots on (start block or remote config). See Guides/Field-Diagnostics.md.")
             }
 
             Section {

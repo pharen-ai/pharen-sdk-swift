@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.5.0 — 2026-12-15
+
+- **Take photo on the report form.** Set `diagnostics.attachments.camera.enabled = true` and
+  declare `NSCameraUsageDescription` to let a person take a photo from the report form. See
+  [Feedback](Guides/Feedback.md).
+- **Sharper photos.** Photos on a report can keep more detail, so small text in them is easier to
+  read. See [Feedback](Guides/Feedback.md).
+- **Crop, and picture editing without dragging.** A person can crop a picture before sending it,
+  and can crop, pixelate or mark part of one with buttons as well as by dragging, including with
+  VoiceOver. See [Feedback](Guides/Feedback.md).
+- **Reports over the size limit.** When a report from the form is too large, the oldest request
+  details and log lines are left out to make room, and the report records what was cut. If its
+  pictures still do not fit, the report is not sent and the form asks the person to remove some.
+  The form also tells the person when there is no room for another picture. See
+  [Feedback](Guides/Feedback.md).
+- **Photos and videos under `health` and `location`.** While either is granted, a person can now
+  add their own photos, and videos where recordings are on.
+  `diagnostics.attachments.enabled = false` and `setAttachmentsEnabled(false)` turn every picture
+  off. Pictures the SDK takes of your app's screens stay off by default, and
+  `diagnostics.attachmentAvailability` still answers `.offByDefaultForHealth` or
+  `.offByDefaultForLocation` for them. See [Field diagnostics](Guides/Field-Diagnostics.md).
+- **Steps under `health` and `location`.** If your build records steps, a report carries them
+  without on-screen text while either is granted, rather than leaving them out. See
+  [Feedback](Guides/Feedback.md).
+- **A subcategory on the contextual report.**
+  `presentFeedbackReport(category:subcategory:context:)` labels a report your app opens with your
+  own id for it: a lowercase letter, then up to 31 lowercase letters, digits or underscores. An id
+  that does not match is left off the report. See [Feedback](Guides/Feedback.md).
+- **Cached responses in the network trace.** A request answered from the device's own HTTP cache is
+  marked `from_device_cache`.
+- **Crash test in the developer panel.** On debug and ad-hoc builds, the developer panel offers
+  **Crash the app**, which closes the app with a test crash once you confirm, so you can check that
+  crash reports reach you. The crash is reported the next time the app opens, as any crash is. See
+  [Crashes and errors](Guides/Crashes-and-Errors.md).
+- **API changes.** `PharenFeedbackCollecting` gains `presentReport(category:subcategory:context:)`,
+  so a type of your own that conforms to it needs the method.
+
 ## 2.4.0 — 2026-12-15
 
 - **Request details in reports.** For the hosts and paths your build lists in

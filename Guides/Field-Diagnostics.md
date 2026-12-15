@@ -198,9 +198,14 @@ The mask does not apply to a picked photo, and a region you did not mark is capt
 its reporting sheet; there is no call to take one yourself, and no way to attach a picture except
 through the sheet.
 
-On the form, people can tap an attachment to see it full size. They can draw on
-images, pixelate regions to obscure what is under them, and undo or redo edits before
-saving. The image is sent as one flattened picture with the drawing and pixelation in it.
+On the form, people can tap an attachment to see it full size. They can crop
+images to what they mean to show, draw on them, pixelate regions to obscure what is under
+them, and undo or redo edits before saving. The image is sent as one flattened picture with
+the crop, drawing and pixelation in it. A photo the person picks or takes is shown full size, and
+cropped, from a copy held in memory and never sent (up to 4,096 px by default), so a picture they edit is
+encoded from the photo's own detail. The full-size view of a photo with a copy can show more
+detail than an unedited photo is sent with; where no copy could be made, the photo is shown as it
+will be sent. The thumbnail is always what is sent.
 **Take screenshot** returns them to the app with a shutter; the image appears in
 the same report when they take it. The shutter and the record button take your
 brand's accent color when one is set.
@@ -225,9 +230,16 @@ Every part of a bundle has a purpose, resolved with
 for feedback, `telemetry` for crashes. The SDK supplies no app-context bag and
 has no public setter for one. A part whose purpose is not granted is left out before its
 producer is read. Pictures are the one part whose default is derived
-from consent: **where the person has granted `health` or `location`, they start off**, because a
-frame from an app that asks for that consent is likelier to show someone other than the sender, or
-where they are. Such an app masks first, then turns pictures on where a reviewer sees it:
+from consent: **where the person has granted `health` or `location`, the pictures the SDK takes of
+your app's screens start off** — the frame taken as the form opens, a screenshot and a screen
+recording — because a frame from an app that asks for that consent is likelier to show someone
+other than the sender, or where they are. A photo the person picks from their library or takes
+with the camera from the form, or a video they pick, stays available: they chose it, see it before
+sending and can remove it, and like every picture it is re-encoded without its location or camera
+metadata. A video, picked or recorded, still needs recordings turned on. A setting's `false`, the
+runtime switch and the `content` purpose turn the person's own photos and videos off as they turn
+off every picture. Such an app masks first, then turns
+the screen's own pictures on where a reviewer sees it:
 
 ```swift
 Pharen.start(granting: [.telemetry, .behavioral]) { config in
@@ -250,19 +262,23 @@ Read the forecast, not the flag, to know what a report would carry:
 
 ```swift
 switch Pharen.shared?.diagnostics.attachmentAvailability {
-case .available:              showAttachButton()   // the frame and the picker are offered
-case .offBySetting:           hideAttachButton()   // attachments.enabled false (compiled or served), diagnostics off, a count of zero, the kill switch, or report withholding
-case .offByConsent:           hideAttachButton()   // pictures may not leave under content — no picture
-case .offByRuntimeSetting:    hideAttachButton()   // setAttachmentsEnabled(false) on this install
-case .offByDefaultForHealth:  hideAttachButton()   // health granted, no choice made — mask, then turn on
-case .offByDefaultForLocation: hideAttachButton()  // location granted, no choice made — mask, then turn on
-case nil:                     hideAttachButton()   // the SDK is off
-@unknown default:             hideAttachButton()   // a reason a later SDK adds: offer nothing it cannot name
+case .available:              showScreenshotHint() // the frame, the screen's pictures and the person's photos are offered
+case .offBySetting:           hideScreenshotHint() // attachments.enabled false (compiled or served), diagnostics off, a count of zero, the kill switch, or report withholding — no picture
+case .offByConsent:           hideScreenshotHint() // pictures may not leave under content — no picture
+case .offByRuntimeSetting:    hideScreenshotHint() // setAttachmentsEnabled(false) on this install — no picture
+case .offByDefaultForHealth:  hideScreenshotHint() // health granted, no choice made — the person's photos only, unless switched off at runtime; mask, then turn on
+case .offByDefaultForLocation: hideScreenshotHint() // location granted, no choice made — the person's photos only, unless switched off at runtime; mask, then turn on
+case nil:                     hideScreenshotHint() // the SDK is off
+@unknown default:             hideScreenshotHint() // a reason a later SDK adds: offer nothing it cannot name
 }
 ```
 
 When several reasons hold, the one named is the one to change first. The report sheet reads
-the same answer for its frame and its picker, and the report records the same reason. `isCollecting`
+the same answer for its frame, its screenshot and its recording, and the report records the same
+reason for a screen picture it leaves out. `carries(.attachment)` answers whether any picture may
+ride, so under the `health` and `location` default it is `true`: the person's own photos may,
+unless `setAttachmentsEnabled(false)` holds, which `attachmentAvailability` names only after the
+default. `isCollecting`
 reports whether diagnostics collection is on, before report withholding and individual part
 consent. `carries` and picture
 availability also check whether a report is currently allowed.

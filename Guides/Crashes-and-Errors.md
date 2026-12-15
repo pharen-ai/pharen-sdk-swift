@@ -83,7 +83,8 @@ app's dSYMs.
 capture — relaunch, and the report uploads. In Debug builds the same test runs on its own
 shortly after start when the app is launched with the `-PharenCrashTest` argument or the
 `PharenCrashTest=1` environment variable, so the capture → next-launch upload → symbolication
-chain can be automated.
+chain can be automated. On debug and ad-hoc builds, the developer panel (the feedback sheet's
+**Developer** row) offers the same test with no code: **Crash the app**, then **Crash** to confirm.
 
 ## Running alongside another crash reporter
 

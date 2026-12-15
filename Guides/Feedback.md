@@ -82,6 +82,25 @@ the reporting flow, a survey form or the rating question's card is on screen, an
 present from. Put no identifiers, file paths or absolute dates in
 `context`: it is stored as the person's words are.
 
+### Labeling the report: `subcategory`
+
+A report your app opens for one purpose can say which, so it can be found and counted as that:
+`presentFeedbackReport(category:subcategory:context:)` (and
+`feedback.presentReport(category:subcategory:context:)`) takes the id your app uses for it in
+code, which narrows `category` and rides the report as its `subcategory`. The person is not asked
+to choose one; your app chose.
+
+```swift
+pharen.presentFeedbackReport(category: .bug, subcategory: "display_mismatch", context: details)
+```
+
+Where the subcategories you serve for `category` hold the id, the form shows its label under
+**Sent with your report**, read-only. Where they do not — on a first launch before configuration
+arrives, or before the entry is written — the id is still sent and the form shows no subcategory
+line. An id is a lowercase letter followed by up to 31 lowercase letters, digits or underscores;
+one that is not is dropped with a line in the device log, and the form still opens and sends.
+The call answers as `presentFeedbackReport(category:context:)` does.
+
 ## Surveys: `presentNPS()` and `presentCSAT()`
 
 Both forms use the **native** layout: system typography, colors and sheet controls.
@@ -173,6 +192,74 @@ the picker says so instead of offering ways to report, using `PharenFeedbackRefu
 presents nothing, except on a build that carries the developer panel, which a developer reaches
 through the same sheet.
 
+## Attachments on the form
+
+Every report form — the one a shake opens, `presentFeedbackSheet`, and `presentFeedbackReport` —
+offers an **Add attachment** menu where attachments are on, in this order: **Choose from Photos**; **Take photo**, where your
+build turns the camera on and the device has one; **Take screenshot**, where pictures of your app's screens are on;
+and **Record screen**, where your build also turns recordings on. Choose from Photos offers videos
+as well where recordings are on. Under the `health` and `location` default the screenshot and the
+recording are hidden, and the two photo options stay, with videos from Photos where recordings
+are on.
+
+### Taking a photo
+
+The camera is off until your build turns it on, whether or not your app uses the camera itself:
+
+```swift
+Pharen.start { config in
+    config.diagnostics.attachments.camera.enabled = true
+}
+```
+
+Your app's `Info.plist` must also declare `NSCameraUsageDescription`. The first time a person takes
+a photo, iOS asks for camera access with those words, so word them to cover a photo attached to a
+problem report as well as your app's own use of the camera. Only your app's `Info.plist` can supply
+them: the SDK cannot. With the camera on and no description, **Take photo** is not offered, since
+iOS ends an app that opens the camera without one, and the SDK logs a warning as it starts; the
+developer panel's **Take photo** line says what keeps the camera off on the device in hand.
+
+Where the person has turned camera access off for your app, **Take photo** still shows, and
+taking a photo says the camera is off and offers to open your app's page in Settings, in the
+SDK's words in the person's language. For your own, define `pharen.feedback.attachment.cameraOffTitle`
+and `pharen.feedback.attachment.cameraOffMessage` in your `Pharen.strings`, one per language (see
+[Localization and branding](Localization-and-Branding.md)). Where a restriction on the device bars the camera, which the person cannot lift in
+Settings, the option is not shown.
+
+A photo taken from the form is held in memory until Send and is
+never written to the photo library. Every picture is shown as a removable thumbnail before Send
+and re-encoded from its pixels, so no location, time or camera metadata reaches the report.
+
+A photo the person picks or takes starts at 2,048 px on its longest edge, or at
+`attachments.maxLongestEdgePixels` where your build set that higher; screenshots and recordings use
+`maxLongestEdgePixels` (1,440 px by default). Every picture fits `maxBytes`: one that does not at
+its first edge is encoded at lower quality, then at a smaller edge. A photo keeps a quality of at
+least 0.45 (or your `minQuality`, where higher) and, with the default limits, steps down
+2,048 → 1,600 → 1,440 → 1,024 px, because small text in a photo is the first thing a lower quality
+loses. A person can crop a picture to what it is meant to show before sending it. Crop, Pixelate and
+the pen also work without dragging: buttons place a box (a circle for the pen), move it and resize it
+in steps, and Apply makes the edit, as does Done or choosing another tool. The buttons are hidden until
+the person opens them with the button beside Undo and Redo, or start shown while VoiceOver or Switch
+Control is on; the same actions are on the picture for VoiceOver. A photo is shown
+full size, and cropped, from a copy held in memory and never sent: 4,096 px on its longest edge, or
+your `maxLongestEdgePixels` where that is larger, and never larger than the photo itself. The part
+they keep is encoded from that copy, at up to the starting edge, so it can keep detail the whole
+photo's encode left out. Where no copy could be made, the photo is shown and cropped as it will be
+sent. A photo sent without an edit is encoded from the original as above. The form holds the
+pictures to the report's room as they are added: one that would not fit in `maxBundleBytes` beside
+the rest of the report, as it stands at that moment and not counting its request details and log, is
+not added, the form says there is no room for it, and the report records an attachment refused over
+budget, even where the person then makes room and adds it again. Where the photo of the screen was
+itself refused as the form opened, for a private view for example, the report gives that reason
+instead. An edit that would not fit is not saved, and the picture stays as it was. A report from the
+form is sent with every picture the person added or not at all. Where the pictures together with the
+rest of the report pass `maxBundleBytes`, the parts the SDK collected make room first: the oldest
+request details leave, then the oldest log lines. A part cut short is marked `truncated`, and one
+left with nothing is recorded as omitted over budget. With the default limits that leaves room.
+Where it does not (a low `maxBundleBytes` and a network trace that grew after the last picture was
+added, for example), Send does not go through, and the form says the report is too large and asks
+the person to remove pictures until it sends.
+
 ## The reporter's address
 
 A report can carry a way to reach the person who wrote it, so you can answer them. **This is on
@@ -259,12 +346,15 @@ alone; the served configuration can turn it off, never on. Your team reads every
 and, on a build that carries the developer panel, under the panel's **Diagnostics** section, which
 shows every part a report started now carries in full, with nothing to remove.
 
-While the person has granted `health` or `location`, the SDK keeps neither the app's log nor the
-steps, whatever your build sets: what it held goes when the grant is made, and the platform's log is
-read only from when the grant is withdrawn. Neither part can be shown before Send, and a line or a
-screen name could carry the data that grant is for. The SDK cannot catch health data or a location
-your app writes on an install that never granted the purpose, so keep both out of the log and the
-steps.
+While the person has granted `health` or `location`, the SDK keeps none of the app's log, whatever
+your build sets: what it held goes when the grant is made, and the platform's log is read only from
+when the grant is withdrawn. The log cannot be shown before Send, and a line could carry the data
+that grant is for. Steps keep riding under either grant, without on-screen text: no screen title or
+control label is read, whatever `onScreenText` says, and the steps already held lose theirs when the
+grant is made. A step then carries only the names your code gives screens and views, their
+accessibility identifiers, and for a tap the class of the control tapped. The SDK cannot catch health data or a location your app writes on an
+install that never granted the purpose, or into those names, so keep both out of the log, the names
+and the identifiers.
 
 On builds that are not the one customers get — debug builds, ad-hoc or development-signed
 installs, and in-house (enterprise) builds — the picker also carries a
@@ -273,6 +363,12 @@ info, granted consent purposes, and an update check that offers an in-place inst
 newer build exists. The check runs only when the panel opens, and sends nothing about the
 device. Store and TestFlight installs do not show the Developer row, and your build or a policy
 can hide it on the others (see **Picker options** above).
+
+On debug and ad-hoc builds the panel ends with a **Crash test** section: **Crash the app** asks
+first, then closes the app with the same test crash `Pharen.crashTest()` raises, which is
+reported the next time the app opens, as any crash is: with `telemetry` granted, while the platform
+serves the install. An in-house build does not offer it, and a build that turns
+crash reporting off says so in its place.
 
 On every such build but an in-house one, the panel's SDK section also shows the SDK version's
 stage — "1.2.0 · Deprecated", in words beside a symbol — its end-of-support and end-of-life

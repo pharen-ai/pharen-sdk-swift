@@ -193,8 +193,8 @@ final class SampleModel: ObservableObject {
         switch pictures {
         case nil: return "SDK off"
         case .available: return "On — the frame at the trigger, plus any the person picks"
-        case .offByDefaultForHealth: return "Off by default — health is granted"
-        case .offByDefaultForLocation: return "Off by default — location is granted"
+        case .offByDefaultForHealth: return "Screenshots off by default — health is granted; the person's photos stay unless pictures are switched off"
+        case .offByDefaultForLocation: return "Screenshots off by default — location is granted; the person's photos stay unless pictures are switched off"
         case .offBySetting: return "Off — a setting, the kill switch, or report withholding"
         case .offByRuntimeSetting: return "Off — the switch below"
         case .offByConsent: return "Off — pictures may not leave under the content purpose"
