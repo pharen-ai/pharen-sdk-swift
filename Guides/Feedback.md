@@ -80,7 +80,8 @@ While `reportRefusal` is non-nil the form opens as `presentSheet(category:)` doe
 place of its field — and the answer is `.refused` with that reason. `.unavailable` while
 the reporting flow, a survey form or the rating question's card is on screen, and with nothing to
 present from. Put no identifiers, file paths or absolute dates in
-`context`: it is stored as the person's words are.
+`context`: it is stored as the person's words are. A value you want to find, filter or read on its
+own belongs in `fields`, below.
 
 ### Labeling the report: `subcategory`
 
@@ -100,6 +101,77 @@ arrives, or before the entry is written — the id is still sent and the form sh
 line. An id is a lowercase letter followed by up to 31 lowercase letters, digits or underscores;
 one that is not is dropped with a line in the device log, and the form still opens and sends.
 The call answers as `presentFeedbackReport(category:context:)` does.
+
+### Send declared fields with a report
+
+Values your app already holds — which machine the person was looking at, the reading it showed, when
+the data was last updated — can ride the report under names of their own:
+
+```swift
+pharen.presentFeedbackReport(
+    category: .bug,
+    subcategory: "display_mismatch",
+    context: details,
+    fields: ["machine_ref": "M-48213", "engine_hours_app": 1284.5, "data_as_of": updatedAt]
+)
+```
+
+`subcategory` can be left out here, and `feedback.presentReport(category:subcategory:context:fields:)`
+is the same call. Use a `String`, a standard Swift integer, `Double`, `Float`, `CGFloat`, `Bool` or
+`Date`. Unwrap optional values and leave out any field whose value is unavailable.
+
+**Declare a field before you send it.** The platform keeps the fields you have declared for the app
+and drops the others when the report arrives, as it does a value that is not of the declared type
+and text shaped like contact details or a credential. The rest of the report is kept. A choice is
+sent as its id, as a `String`.
+
+**The person sees each field that is sent.** The form lists them under **Sent with your report**,
+read-only, in the order you declared them. Each is shown under its declared label, or under its key
+where none has arrived, such as on a first launch before configuration. A `Bool` reads as Yes or No
+and a `Date` in the person's own format and time zone; a choice reads as its label. Text and numbers
+are shown as they are sent. A `Date` is sent as an RFC 3339 timestamp in UTC at millisecond precision.
+
+The SDK logs why it omitted a field and sends the rest. For an individual field it names the key
+when the key has a valid format and does not look like a credential. Field values stay out of
+diagnostic logs.
+
+| Dropped on the device | Rule |
+|---|---|
+| The key is not an id | A lowercase letter followed by up to 31 lowercase letters, digits or underscores |
+| The text is too long | At most 256 characters (Unicode code points) |
+| The number cannot be sent | Finite, and an integer within the signed 64-bit range |
+| The date cannot be sent | Within the years 0001 to 9999 |
+| A name or text value looks sensitive | Use a technical key and value. The SDK omits reserved keys such as `first_name`, `phone` and `latitude`, and text shaped like contact details or credentials, including choice IDs. |
+| Too many fields are supplied | The form and report keep the first 64 locally valid fields in key order. Declare up to 20 fields in the Console. |
+
+Keep contact details, health information and locations out of field values. Use a `String` for
+long numeric references because readers that use floating-point numbers can lose digits past 2^53.
+You can pass `onClose` alongside `fields` to restore your app's report button after dismissal.
+
+### Restore your report button when the flow closes
+
+Pass `onClose` to `presentFeedbackSheet` or `presentFeedbackReport` to update your app
+when the SDK or the system sheet gesture closes the feedback flow. The callback runs once
+on the main actor after dismissal, including for a sheet that opened to explain a refusal.
+If the presentation returns `.unavailable` or `.invalidContext`, update your button immediately.
+
+```swift
+let presentation = pharen.presentFeedbackReport(
+    category: .bug,
+    context: "Coolant reading differs"
+) { _ in
+    restoreReportButton()
+}
+if presentation == .unavailable || presentation == .invalidContext {
+    restoreReportButton()
+}
+```
+
+The outcome is `.submitted` when the device accepted the report for delivery,
+`.canceled` when the person used Cancel or confirmed that they wanted to discard
+their draft, or `.dismissed` when the flow closed another way. Check the console
+to confirm delivery. Moving between the picker and a report, keeping a draft
+after a dismissal attempt, and backgrounding the app keep the flow open.
 
 ## Surveys: `presentNPS()` and `presentCSAT()`
 

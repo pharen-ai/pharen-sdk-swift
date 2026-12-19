@@ -41,9 +41,12 @@ and both ways of routing still work. A request to a route listed for
 or not automatic observation is on. Neither automatic observation nor a listed route reaches a
 background session, a stream or WebSocket task, or a request to anything but http or https; those
 reach the trace only when your app routes them. Without any of these, a report's network trace
-holds only the SDK's own requests, labeled. The compiled settings are `config.diagnostics` in the start block,
+holds only the SDK's own requests, labeled. Use
+[URL path masks](Configuration.md#mask-app-specific-url-path-segments) to hide app-specific
+identifiers in traces, crash windows, and request-detail headings on named hosts.
+The compiled settings are `config.diagnostics` in the start block,
 nested by part: `enabled`; `network` (`enabled`, `maxEntries`, `maxAgeSeconds`, `maxTraceBytes`,
-`automatic`, `detail`); `crashTrace` (`enabled`, `maxEntries`, `maxAgeSeconds`); `attachments`
+`automatic`, `detail`, `pathMasks`); `crashTrace` (`enabled`, `maxEntries`, `maxAgeSeconds`); `attachments`
 (`enabled`, `maxCount`, `maxBytes`, `maxLongestEdgePixels`, `minQuality`,
 `fallbackLongestEdgePixels`); `deviceProfile` (`enabled`); `logs` (`enabled`, `systemLog`); `steps`
 (`enabled`, `onScreenText`); `upload` (`cellularMaxBytes`, `escalateAfterHours`); and one ceiling beside
@@ -114,8 +117,11 @@ config.diagnostics.network.detail = PharenNetworkDetailSettings(
 - **What is kept.** By default, the response's body for a status of 400 or above or a request
   that failed. A `.path` route can add the request's body (`requestBody`) and successful requests
   (`successfulRequests`). Headers are `Content-Type`, `Content-Length` and the names a route
-  lists. At most `maxBodyBytes` of each body is kept, 32 KiB at most, and a body that is not text
-  is not kept.
+  lists. At most `maxBodyBytes` of each body is kept, 32 KiB at most.
+- **Which bodies are captured.** The SDK captures a body when it is sent as text and all of it
+  reads as a JSON object or array, or as a form whose `Content-Type` says so. The SDK omits HTML,
+  XML, plain text, JSON it cannot read to its end, and bodies over 512 KB. The report still shows
+  the request, its status and headers, and why the body is missing.
 - **Keeping everything on a host.** `.host(_:excluding:everything: true)` keeps every request on
   the host that no exclusion and no path route claims: both bodies, successful requests and every
   header except the two never kept, each still through the deny-list and your redaction. Only the
@@ -140,9 +146,9 @@ config.diagnostics.network.detail = PharenNetworkDetailSettings(
 - **What is never kept.** `Authorization` and `Proxy-Authorization`, even if a route or your
   redaction names them. A value whose header name, JSON key or form field names a credential
   (`token`, `password`, `secret`, `api_key`, `access_key`, `private_key`, `cookie`, `session_id`
-  and the like) is replaced with `[redacted]` before your redaction runs, in a JSON body too long or
-  too broken to parse as well. Your redaction runs last, and can change headers and
-  bodies or return `nil` to keep nothing of the request.
+  and the like) is replaced with `[redacted]` before your redaction runs. Your redaction runs
+  last. It can edit captured headers and bodies or return `nil` to drop the request. The SDK
+  preserves the reason for a body it omits. Apply your own redaction to replacement values.
 - **Where it waits.** In memory only, for at most 48 hours and 2 MB, apart from what a crash
   reads. It is dropped when the person withdraws `content` consent, when request details are
   turned off, and when the identity is reset. A crash never carries it.

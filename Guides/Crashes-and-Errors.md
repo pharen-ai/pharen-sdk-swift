@@ -59,9 +59,10 @@ Pharen.shared?.crashReporting.leaveBreadcrumb(PharenBreadcrumb(
 The trail keeps the most recent hundred crumbs and travels on every fatal crash report, handled
 error and diagnostic bundle automatically — on a handled error, ahead of the crumbs that call
 passes. A key in a crumb's `data` that names a person (`email`, `phone`, `ssn`) is dropped
-before the crumb is kept, the same rule every event's attributes meet. A crumb that cannot travel — a `data` value outside JSON's
-vocabulary, or one over 8 KB — is refused with a logged reason and `leaveBreadcrumb` returns
-`false`; the trail and the reports around it are not affected. `recordError` also accepts
+before the crumb is kept, the same rule every event's attributes meet. A crumb that cannot travel
+because its `data` is outside JSON's vocabulary, its `data` is nested deeper than 32 levels, or
+the crumb is over 8 KB is refused with a logged reason. `leaveBreadcrumb` returns `false` and
+the trail and the reports around it are not affected. `recordError` also accepts
 a `[String]` trail, as above, each entry becoming an `info` crumb in the `manual` category.
 
 **Symbols.** [Request organization approval](https://console.pharen.ai/setup/application) to move beyond

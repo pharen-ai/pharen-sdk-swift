@@ -166,6 +166,88 @@ means a served value can turn the part off but never on.
 Read `Pharen.shared?.diagnostics.settings` for the diagnostics values in force once served
 overrides are applied.
 
+### Mask app-specific URL path segments
+
+Configure masks on each host where your app puts identifiers in URLs.
+
+```swift
+config.diagnostics.network.pathMasks = [
+    .init(host: "api.example.com", pathPattern: "/company/{id}/faults/by-id/{id}"),
+    .prefix(host: "api.example.com", pathPattern: "/company/{id}"),
+    .segments(host: "api.example.com", matching: { $0.segment.hasPrefix("acct_") })
+]
+```
+
+- **Exact.** The first rule masks both IDs in `/company/demo/faults/by-id/open-fault`.
+- **Prefix.** The second rule masks the company ID in descendants such as
+  `/company/demo/faults/export`, which is recorded as `/company/{id}/faults/export`.
+- **Segment predicate.** The third rule masks the account format across routes such as
+  `/invoices/acct_demo/history`, which is recorded as `/invoices/{id}/history`.
+  Returning `true` hides the entire current segment. The predicate receives a read-only
+  context with `segment`, its zero-based `segmentIndex`, and the decoded `pathSegments`.
+  For a relative URL in a supported header, the context contains the complete path after the
+  reference resolves. Keep the input out of app logs, and use a fast, deterministic predicate
+  that can run repeatedly and concurrently,
+  including on URLSession delegate queues. The SDK may skip segments already hidden by
+  another rule.
+
+Use the surrounding path when a value has different meanings on different routes. This
+masks `demo` in `/accounts/demo/settings` and leaves it visible in `/guides/demo/settings`.
+
+```swift
+config.diagnostics.network.pathMasks.append(
+    .segments(host: "api.example.com", matching: { context in
+        context.pathSegments.first == "accounts"
+            && context.segmentIndex == 1
+            && context.segment == "demo"
+    })
+)
+```
+
+Hosts and the literal parts of route patterns match case-insensitively. The predicate handles
+case as your format requires. All matching rules add to the built-in masking. Use `{id}` for
+each sensitive position in a route pattern. It also matches literal values at that position. If you copy an API template
+such as `/company/{account}`, spell it `/company/{id}` in the mask. Use a bare host such as
+`api.example.com`. An invalid pattern hides all paths on its host, and an invalid host hides
+paths on every host. The SDK logs either configuration error. On a named host, it also hides
+the whole path when the path exceeds 16 KiB or escaping makes the boundaries ambiguous.
+
+Masks apply to new URLSession capture, before the trace reaches its crash window or the
+request heading reaches the report. Which requests can be observed and which headers or bodies
+can be kept are set by the separate trace and request-detail settings. In kept `Location`,
+`Content-Location` and `Referer` headers, a reference with a masked path becomes `[redacted]`.
+The SDK also hides references it cannot parse or that exceed 16 KiB. Ambiguous paths in a
+reference are checked both as written and after it resolves against the request or response URL.
+Use the request-detail redaction callback for identifiers in other headers and bodies.
+
+#### Mask account IDs on a faults endpoint
+
+For an API with a `/company/{account}/faults` endpoint, use `{id}` for the account segment.
+Define the host and path once, then register the mask and optionally enable request details
+for that same endpoint.
+
+```swift
+import PharenSDK
+
+let companyFaults = (host: "api.example.com", pathPattern: "/company/{id}/faults")
+
+Pharen.start { config in
+    config.diagnostics.network.pathMasks.append(
+        .init(host: companyFaults.host, pathPattern: companyFaults.pathPattern)
+    )
+    config.diagnostics.network.detail.routes.append(
+        .path(companyFaults.host, companyFaults.pathPattern)
+    )
+}
+```
+
+An observed request to `/company/acme-west/faults` is recorded as
+`/company/{id}/faults`. The mask works on its own. The detail route keeps eligible response
+headers and bodies for failed requests and HTTP responses with status 400 or higher. It
+leaves request bodies and successful requests out of request details.
+To mask account IDs throughout the company API, use a `.prefix` mask for `/company/{id}`
+and keep the exact detail route for faults.
+
 ## Console output
 
 Every line the SDK writes starts with `[Pharen]`, then the level and the area it concerns, so

@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.6.0 — 2026-12-19
+
+- **Declared fields on the contextual report.** Pass `fields` to
+  `presentFeedbackReport` to send named values your app already holds. The form previews each
+  field under its label when available, or under its key. See
+  [Feedback](Guides/Feedback.md#send-declared-fields-with-a-report).
+- **Feedback close callbacks.** Pass `onClose` to `presentFeedbackSheet` or
+  `presentFeedbackReport` to update your app when the SDK or a system gesture closes the sheet.
+  The outcome tells you whether the device accepted the report for delivery, the person canceled,
+  or the sheet was dismissed. See [Feedback](Guides/Feedback.md).
+- **Request details capture JSON and form bodies.** Reports keep the request, its status and
+  captured headers when the SDK leaves out another format or a body it cannot read whole.
+  The report explains the omission, and your redaction closure receives only captured bodies. See
+  [Field diagnostics](Guides/Field-Diagnostics.md).
+- **Mask identifiers in URL paths.** Set `diagnostics.network.pathMasks` to hide your app’s
+  identifiers from captured URL paths while keeping the rest of the route readable. See
+  [Configuration](Guides/Configuration.md#mask-app-specific-url-path-segments).
+- **Limits on nested event data.** `track` refuses events whose properties exceed the nesting
+  limit. The SDK leaves out an over-limit breadcrumb and keeps the rest of the error report.
+  See [Analytics and identity](Guides/Analytics-and-Identity.md) and
+  [Crashes and errors](Guides/Crashes-and-Errors.md).
+- **Fixes.**
+  - Request details mask credential values in more places.
+  - JSON request details keep decimals such as `19.99` without adding spurious digits.
+
 ## 2.5.0 — 2026-12-15
 
 - **Take photo on the report form.** Set `diagnostics.attachments.camera.enabled = true` and

@@ -19,6 +19,7 @@ Keeping personal data out of properties is your app's job: the SDK refuses only 
 matched on the whole key in any letter case, on the device — `email`, `phone`, `name`, `address` and `ssn` on the bag itself, and `email`,
 `phone` and `ssn` in a nested value — the platform checks again at ingest,
 and a refusal is reported through the SDK's own health channel so it does not look like data loss.
+An event whose properties are nested deeper than 32 levels is refused whole, and the refusal is logged.
 
 `identify` puts the id you pass on the event stream as `user_id` and sends the traits to
 the identity store on a separate path — traits are not put on the stream or in
