@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.6.1 — 2026-12-27
+
+- **Fixes.**
+  - Request details mask credential values in more places.
+  - A report marks its request details `truncated` when it leaves out older requests to fit.
+  - A `subcategory` passed with a report of kind `.other` is left out, and the SDK logs a warning.
+    See [Feedback](Guides/Feedback.md).
+  - Some request details take less processing time.
+  - Request details that have expired leave the report preview. The person can still send the
+    report.
+  - When there is no room to store a report's request details, the report is sent without them.
+  - On iOS 27.3, the report form opens without a system image error in the console.
+  - The first picture in a report after a fresh install is saved without a system file error in the
+    console. On wide-color devices, pictures keep vivid colors more accurately.
+  - The privacy guide lists more of what diagnostics can collect, for your App Privacy answers. See
+    [Privacy](Guides/Privacy.md).
+
 ## 2.6.0 — 2026-12-19
 
 - **Declared fields on the contextual report.** Pass `fields` to

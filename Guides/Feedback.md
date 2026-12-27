@@ -99,8 +99,8 @@ Where the subcategories you serve for `category` hold the id, the form shows its
 **Sent with your report**, read-only. Where they do not — on a first launch before configuration
 arrives, or before the entry is written — the id is still sent and the form shows no subcategory
 line. An id is a lowercase letter followed by up to 31 lowercase letters, digits or underscores;
-one that is not is dropped with a line in the device log, and the form still opens and sends.
-The call answers as `presentFeedbackReport(category:context:)` does.
+one that is not, or one given with `.other`, is dropped with a line in the device log, and the form
+still opens and sends. The call answers as `presentFeedbackReport(category:context:)` does.
 
 ### Send declared fields with a report
 
@@ -355,10 +355,12 @@ field — it does not widen a build that compiled `.hidden` back into asking.
 ## Diagnostics on the form
 
 What the SDK collects for a report where your build turned it on — how the device was doing, the
-app's log, and the screens and taps before the report — shows on the form as one
+app's log, the screens and taps before the report, and request details — shows on the form as one
 **Diagnostics** item under **Sent with your report**, naming what it holds. A tap opens the list;
-the person can remove any part, one at a time, and the item leaves the form once the last is
-gone.
+the person can remove each one, and the item leaves the form once the last is gone. The app's
+version and build, the device model, the operating-system version, the locale, the last screen
+your app named, and your context and fields stay on the report. So do the network trace and
+breadcrumbs, which are sent only while `telemetry` is granted.
 
 Device details open to show the person's own figures as sent: free storage first, then the device's
 temperature, the battery where your app has turned battery monitoring on, and the connection and

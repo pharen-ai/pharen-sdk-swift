@@ -117,7 +117,8 @@ config.diagnostics.network.detail = PharenNetworkDetailSettings(
 - **What is kept.** By default, the response's body for a status of 400 or above or a request
   that failed. A `.path` route can add the request's body (`requestBody`) and successful requests
   (`successfulRequests`). Headers are `Content-Type`, `Content-Length` and the names a route
-  lists. At most `maxBodyBytes` of each body is kept, 32 KiB at most.
+  lists. At most `maxBodyBytes` of each body is kept, 32 KiB at most. Where more requests are held
+  than a report can carry, the report takes the newest and marks its request details `truncated`.
 - **Which bodies are captured.** The SDK captures a body when it is sent as text and all of it
   reads as a JSON object or array, or as a form whose `Content-Type` says so. The SDK omits HTML,
   XML, plain text, JSON it cannot read to its end, and bodies over 512 KB. The report still shows
